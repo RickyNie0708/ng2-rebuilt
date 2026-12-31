@@ -478,24 +478,36 @@
           if (!this._inOtCam) {
             this._inOtCam = true;
             this._preOtPitch = this.pitch;
+            // Pick the side-3/4 angle closest to player's current camera yaw so the lens glides naturally without jarring whip!
+            const sideMag = Math.abs(ev.sideAngle || 0.92);
+            const candPos = (ev.otYaw || 0) + sideMag;
+            const candNeg = (ev.otYaw || 0) - sideMag;
+            const diffPos = Math.abs(NG2.Math.wrapAngle(candPos - this.yaw));
+            const diffNeg = Math.abs(NG2.Math.wrapAngle(candNeg - this.yaw));
+            this._otCamDirSign = diffPos <= diffNeg ? 1 : -1;
+            this._otCamBaseYaw = this._otCamDirSign > 0 ? candPos : candNeg;
           }
           const p = ev.progress || 0;
-          // Zoom closer as execution reaches the lethal decapitation climax!
-          const climaxTighten = 1.0 - Math.sin(Math.min(1, p * 1.15) * Math.PI) * 0.14;
-          desiredDist = 6.9 * (ev.zoom || 0.40) * climaxTighten;
-          desiredFov = ev.fov || 38;
-          if (ev.otYaw !== undefined && ev.sideAngle !== undefined) {
-            const targetCamYaw = ev.otYaw + ev.sideAngle + p * (ev.sideAngle > 0 ? 0.46 : -0.46);
-            this.yaw = lerpAngle(this.yaw, targetCamYaw, Math.min(1, dt * 8.5));
+          // Smooth natural medium-close framing (~4.5m @ 48° FOV) with gentle climax pull-in,
+          // easing gracefully back out toward normal combat distance during the final chiburi recovery!
+          const easeOutTail = p > 0.78 ? clamp((p - 0.78) / 0.22, 0, 1) : 0;
+          const climaxTighten = 1.0 - Math.sin(Math.min(1, p * 1.15) * Math.PI) * 0.06;
+          const otDist = 6.9 * (ev.zoom || 0.70) * climaxTighten;
+          desiredDist = lerp(otDist, 6.9, easeOutTail * 0.65);
+          desiredFov = lerp(ev.fov || 48, 54, easeOutTail * 0.65);
+          if (this._otCamBaseYaw !== undefined) {
+            const targetCamYaw = this._otCamBaseYaw + p * (this._otCamDirSign || 1) * 0.26;
+            this.yaw = lerpAngle(this.yaw, targetCamYaw, Math.min(1, dt * 4.2));
           }
           if (ev.pitch !== undefined) {
-            this.pitch = damp(this.pitch, ev.pitch, 8.0, dt);
+            const targetPitch = lerp(ev.pitch, this._preOtPitch || 0.32, easeOutTail * 0.55);
+            this.pitch = damp(this.pitch, targetPitch, 4.5, dt);
           }
           if (ev.targetPos) {
-            focusX = lerp(player.pos[0], ev.targetPos[0], 0.52);
-            focusZ = lerp(player.pos[2], ev.targetPos[2], 0.52);
+            focusX = lerp(player.pos[0], ev.targetPos[0], 0.48);
+            focusZ = lerp(player.pos[2], ev.targetPos[2], 0.48);
           }
-          focusY = (ev.focusY !== undefined ? ev.focusY : 1.16) + player.pos[1] * 0.35;
+          focusY = (ev.focusY !== undefined ? ev.focusY : 1.18) + player.pos[1] * 0.30;
         } else {
           desiredDist = 6.9 * (ev.zoom || 0.72);
           desiredFov = 58;
@@ -507,18 +519,18 @@
       } else {
         if (this._inOtCam) {
           this._inOtCam = false;
-          this._restorePitchFrames = 26;
+          this._restorePitchFrames = 32;
         }
         if (this._restorePitchFrames > 0) {
           this._restorePitchFrames--;
-          this.pitch = damp(this.pitch, this._preOtPitch || 0.32, 6.5, dt);
+          this.pitch = damp(this.pitch, this._preOtPitch || 0.32, 5.2, dt);
         }
         if (player.state === 'FLYING_SWALLOW') {
           desiredFov = 60;
         }
       }
 
-      this.dist = damp(this.dist, desiredDist, player.cameraEvent && player.cameraEvent.mode === 'ot' ? 11.0 : 8.5, dt);
+      this.dist = damp(this.dist, desiredDist, player.cameraEvent && player.cameraEvent.mode === 'ot' ? 5.2 : 7.5, dt);
       this.fovKick = damp(this.fovKick, 0, 16.0, dt);
       this.fov = damp(this.fov, desiredFov + this.fovKick, 10.5, dt);
 
