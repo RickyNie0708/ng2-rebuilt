@@ -31,6 +31,7 @@
       this.ghosts = [];
       this.rings = [];
       this.slashArcs = [];
+      this.crossFlashes = [];
       this.debugSpheres = [];
       this._mTmp = Mat4.create();
     }
@@ -52,6 +53,7 @@
       this.ghosts.length = 0;
       this.rings.length = 0;
       this.slashArcs.length = 0;
+      this.crossFlashes.length = 0;
       this.debugSpheres.length = 0;
     }
 
@@ -375,6 +377,44 @@
       });
     }
 
+    /**
+     * Iconic Blazing 3D X-Shaped Parry Cross Flash VFX (always camera-facing for unmistakable visual clarity!)
+     */
+    spawnParryCrossX(pos, scale = 1.42, colorCore = [1.45, 1.38, 0.98], colorOuter = [1.0, 0.32, 0.16], life = 0.46) {
+      this.crossFlashes.push({
+        x: pos[0],
+        y: pos[1],
+        z: pos[2],
+        scale,
+        colorCore: [colorCore[0], colorCore[1], colorCore[2]],
+        colorOuter: [colorOuter[0], colorOuter[1], colorOuter[2]],
+        life,
+        maxLife: life,
+      });
+      this.spawnRing(pos[0], Math.max(0.18, pos[1] - 0.55), pos[2], 0.25, 2.4 * scale, [1.0, 0.85, 0.32], 0.30);
+      // Burst of blazing golden-white sparks flying outward along the 4 diagonal X-rays!
+      for (let i = 0; i < 24; i++) {
+        if (this.particles.length >= MAX_PARTICLES) this.particles.shift();
+        const diag = (i % 4) * (Math.PI * 0.5) + Math.PI * 0.25 + randRange(-0.14, 0.14);
+        const spd = randRange(4.8, 12.5);
+        const horiz = Math.cos(diag) * spd;
+        const vert = Math.sin(diag) * spd;
+        const angY = randRange(0, Math.PI * 2);
+        this.particles.push({
+          x: pos[0], y: pos[1], z: pos[2],
+          vx: Math.cos(angY) * Math.abs(horiz),
+          vy: vert,
+          vz: Math.sin(angY) * Math.abs(horiz),
+          size: randRange(0.10, 0.22),
+          r: 1.0, g: randRange(0.75, 0.96), b: randRange(0.32, 0.65), a: 1.0,
+          life: randRange(0.18, 0.38),
+          maxLife: 0.38,
+          gravity: 8.0,
+          additive: true,
+        });
+      }
+    }
+
     spawnSeveredLimb(pos, limbName, suitColor, impulseDir) {
       if (this.gibs.length >= MAX_GIBS) this.gibs.shift();
       // Use actual sculpted ninja head/arm/leg meshes!
@@ -559,6 +599,10 @@
         this.slashArcs[i].life -= dt;
         if (this.slashArcs[i].life <= 0) this.slashArcs.splice(i, 1);
       }
+      for (let i = this.crossFlashes.length - 1; i >= 0; i--) {
+        this.crossFlashes[i].life -= dt;
+        if (this.crossFlashes[i].life <= 0) this.crossFlashes.splice(i, 1);
+      }
       for (let i = this.debugSpheres.length - 1; i >= 0; i--) {
         this.debugSpheres[i].life -= dt;
         if (this.debugSpheres[i].life <= 0) this.debugSpheres.splice(i, 1);
@@ -707,6 +751,50 @@
         const tailY = Math.max(0.02, s.y - s.vy * s.stretch);
         const tailZ = s.z - s.vz * s.stretch;
         renderer.submitBloodStreak(tailX, tailY, tailZ, s.x, s.y, s.z, s.width, s.r, s.g, s.b, s.a * fade);
+      }
+
+      // Blazing Camera-Facing 3D X-Shaped Parry Cross Flashes!
+      if (this.crossFlashes.length > 0 && renderer._camRight && renderer._camUp) {
+        const R = renderer._camRight;
+        const U = renderer._camUp;
+        const INV_S2 = 0.70710678;
+        // Diagonal +45° and -45° unit axes in camera plane
+        const d1 = [(R[0] + U[0]) * INV_S2, (R[1] + U[1]) * INV_S2, (R[2] + U[2]) * INV_S2];
+        const d2 = [(R[0] - U[0]) * INV_S2, (R[1] - U[1]) * INV_S2, (R[2] - U[2]) * INV_S2];
+        const drawArm = (cx, cy, cz, dir, perp, halfLen, halfWid, cCenter, cTip) => {
+          const pLeft  = [cx - perp[0] * halfWid, cy - perp[1] * halfWid, cz - perp[2] * halfWid];
+          const pRight = [cx + perp[0] * halfWid, cy + perp[1] * halfWid, cz + perp[2] * halfWid];
+          const pTipA  = [cx + dir[0] * halfLen,  cy + dir[1] * halfLen,  cz + dir[2] * halfLen];
+          const pTipB  = [cx - dir[0] * halfLen,  cy - dir[1] * halfLen,  cz - dir[2] * halfLen];
+          const pTipA2 = [pTipA[0] + perp[0] * (halfWid * 0.06), pTipA[1] + perp[1] * (halfWid * 0.06), pTipA[2] + perp[2] * (halfWid * 0.06)];
+          const pTipB2 = [pTipB[0] + perp[0] * (halfWid * 0.06), pTipB[1] + perp[1] * (halfWid * 0.06), pTipB[2] + perp[2] * (halfWid * 0.06)];
+          renderer.submitQuad3D(pLeft, pRight, pTipA2, pTipA, cCenter, cCenter, cTip, cTip);
+          renderer.submitQuad3D(pRight, pLeft, pTipB, pTipB2, cCenter, cCenter, cTip, cTip);
+        };
+        for (let i = 0; i < this.crossFlashes.length; i++) {
+          const cf = this.crossFlashes[i];
+          const age = 1.0 - cf.life / cf.maxLife;
+          const pop = age < 0.16 ? (0.35 + (age / 0.16) * 0.80) : (1.15 - (age - 0.16) * 0.22);
+          const fade = Math.pow(1.0 - age, 1.25);
+          const len = cf.scale * 1.18 * pop;
+          const wid = cf.scale * 0.145 * (1.0 - age * 0.52);
+
+          // Outer crimson-gold blazing aura X
+          const oMid = [cf.colorOuter[0] * 1.25, cf.colorOuter[1] * 1.25, cf.colorOuter[2] * 1.25, fade * 0.88];
+          const oTip = [cf.colorOuter[0], cf.colorOuter[1] * 0.5, cf.colorOuter[2] * 0.4, 0.0];
+          drawArm(cf.x, cf.y, cf.z, d1, d2, len * 1.08, wid * 2.15, oMid, oTip);
+          drawArm(cf.x, cf.y, cf.z, d2, d1, len * 1.08, wid * 2.15, oMid, oTip);
+
+          // Inner razor white-gold core X
+          const cMid = [cf.colorCore[0], cf.colorCore[1], cf.colorCore[2], Math.min(1.0, fade * 1.15)];
+          const cTip = [cf.colorCore[0], cf.colorCore[1] * 0.88, cf.colorCore[2] * 0.55, 0.0];
+          drawArm(cf.x, cf.y, cf.z, d1, d2, len, wid, cMid, cTip);
+          drawArm(cf.x, cf.y, cf.z, d2, d1, len, wid, cMid, cTip);
+
+          // Central blinding flash core + dynamic warm point light
+          renderer.submitBillboard(cf.x, cf.y, cf.z, cf.scale * 0.58 * fade, 1.0, 0.92, 0.65, fade * 0.95, true);
+          renderer.addPointLight(cf.x, cf.y, cf.z, 1.0, 0.62, 0.22, 6.5, fade * 2.4);
+        }
       }
 
       // Standard Particles (Mist, Sparks, Fire, Dust)

@@ -206,6 +206,10 @@
         if (!e.alive || e.isBusyOrStunned() || e.isDelimbed()) continue;
         candidates.push({ e, d: Vec3.distXZ(e.pos, player.pos) });
       }
+      // During Obliteration Technique (OT), surrounding enemies withhold ALL attacks and stay on vigilant watch!
+      if (player.state === 'OT') {
+        return;
+      }
       candidates.sort((a, b) => a.d - b.d);
 
       // 1. Turtle-Guard Grab Punish Token (STRICT SINGLE-GRABBER RULE: never assign if player is grabbed or any enemy is already lunging/holding!)

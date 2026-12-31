@@ -70,6 +70,8 @@
       // Tech Timers & Counters
       this.invincibleFrames = 0;
       this.counterWindow = 0;
+      this._parryCooldown = 0;
+      this._lastGuardAttacker = null;
       this.justLandedFrames = 0;
       this.preLandHeavyBuffer = 0;
       this.flyingSwallowChain = 0;
@@ -164,6 +166,8 @@
       this.move = null;
       this.invincibleFrames = 0;
       this.counterWindow = 0;
+      this._parryCooldown = 0;
+      this._lastGuardAttacker = null;
       this.grabber = null;
       this.grabImmunityFrames = 0;
       this.grabDrainTimer = 0;
@@ -218,7 +222,13 @@
     }
 
     isHoldingGuardForEssence() {
-      return this.state === 'GUARD' || this.state === 'GUARD_STUN' || this.state === 'DODGE';
+      return (
+        this.state === 'GUARD' ||
+        this.state === 'GUARD_STUN' ||
+        this.state === 'PARRY_STANCE' ||
+        this.state === 'PARRY_SUCCESS' ||
+        this.state === 'DODGE'
+      );
     }
 
     isChargingUT() {
@@ -232,6 +242,7 @@
         this.state === 'OT' ||
         this.state === 'IZUNA_DROP' ||
         this.state === 'GUILLOTINE_THROW' ||
+        this.state === 'PARRY_SUCCESS' ||
         this.state === 'UT_RELEASE' ||
         this.state === 'NINPO'
       );
@@ -418,10 +429,70 @@
         vfx.spawnRing(this.pos[0], 0.9, this.pos[2], 0.6, 3.6, TRAIL_GOLD, 0.28);
         this.queueRumble(0.55, 0.65, 130);
       } else if (mv.id === 'COUNTER') {
-        this.showTech('弹反 Counter!', '92% 高断肢反击', '#fff078');
+        this.showTech('弹反斩 Counter!', '92% 高断肢反击', '#fff078');
         vfx.spawnSparks([this.pos[0], this.pos[1] + 1.1, this.pos[2]], 22, [1.0, 0.95, 0.6]);
         this.queueRumble(0.75, 0.90, 145);
+      } else if (mv.id === 'TRUE_DRAGON_GLEAM') {
+        this.showTech('真龙闪华!!', '防反派生 · 全周小范围爆发斩 (96% 断肢)', '#ffb838');
+        sound.playUTRelease(1);
+        vfx.spawnRing(this.pos[0], 0.16, this.pos[2], 0.4, 4.4, [1.0, 0.24, 0.16], 0.34);
+        vfx.spawnRing(this.pos[0], 0.95, this.pos[2], 0.5, 3.8, TRAIL_GOLD, 0.30);
+        vfx.spawnSlashArc([this.pos[0], this.pos[1] + 1.05, this.pos[2]], this.yaw, -0.18, 3.65, 360, [1.0, 0.26, 0.18], 0.28, 1.05, -180);
+        vfx.spawnSparks([this.pos[0], this.pos[1] + 1.15, this.pos[2]], 34, [1.0, 0.88, 0.42]);
+        vfx.spawnGhost(this.rig.captureGhost(), [1.0, 0.72, 0.22], 0.28);
+        this.shakeRequest = { intensity: 0.64, duration: 0.25 };
+        this.queueRumble(0.95, 0.98, 220);
+        this.karma += 600;
       }
+    }
+
+    _startParryStance(enemies, sound, vfx) {
+      this._enterState('PARRY_STANCE');
+      this.vel[0] *= 0.35;
+      this.vel[2] *= 0.35;
+      const nearest = this.findBestTarget(enemies, null, 7.5);
+      if (nearest) this._faceTarget(nearest, 0.85);
+      sound.playSlash(false, 1.55);
+      this.queueRumble(0.14, 0.32, 42);
+      const bladePos = [this.pos[0] + Math.sin(this.yaw) * 0.55, this.pos[1] + 1.22, this.pos[2] + Math.cos(this.yaw) * 0.55];
+      vfx.spawnSparks(bladePos, 8, [1.0, 0.94, 0.65]);
+    }
+
+    _triggerParrySuccess(attacker, fromPos, vfx, sound) {
+      this._enterState('PARRY_SUCCESS');
+      this.invincibleFrames = Math.max(this.invincibleFrames, 38);
+      this.grabImmunityFrames = Math.max(this.grabImmunityFrames, 38);
+      this.counterWindow = 0;
+      this.guardHits = 0;
+      this.guardMeter = 100;
+      this._lastGuardAttacker = null;
+      this.vel[0] = 0;
+      this.vel[2] = 0;
+
+      if (attacker && attacker.alive) {
+        this._faceTarget(attacker, 1.0);
+        if (typeof attacker.onParried === 'function') {
+          attacker.onParried(this, vfx, sound);
+        }
+      } else if (fromPos) {
+        this.yaw = Math.atan2(fromPos[0] - this.pos[0], fromPos[2] - this.pos[2]);
+      }
+
+      // Unmistakable Glowing 3D X-Shaped Cross Flash directly at the steel clash point!
+      const clashPos = [
+        this.pos[0] + Math.sin(this.yaw) * 0.72,
+        this.pos[1] + 1.24,
+        this.pos[2] + Math.cos(this.yaw) * 0.72,
+      ];
+      vfx.spawnParryCrossX(clashPos, 1.48);
+      vfx.spawnGhost(this.rig.captureGhost(), [1.0, 0.84, 0.32], 0.28);
+
+      sound.playGuardClang(true);
+      this.hitstopRequest = Math.max(this.hitstopRequest, 8);
+      this.shakeRequest = { intensity: 0.40, duration: 0.18 };
+      this.queueRumble(0.78, 0.96, 140);
+      this.karma += 500;
+      this.showTech('弹反成功 PARRY!!', '按 Y 派生【真龙闪华】小范围爆发斩！', '#ffe45e');
     }
 
     _startOT(target, sound, vfx) {
@@ -614,7 +685,9 @@
         this._faceTarget(target, 1.0);
         this._gtThrowYaw = this.yaw;
       }
-      this.invincibleFrames = 26;
+      // Full invincibility through the entire Guillotine Throw AND airborne backflip landing!
+      this.invincibleFrames = Math.max(this.invincibleFrames, 44);
+      this.grabImmunityFrames = Math.max(this.grabImmunityFrames, 42);
       target.beginGuillotineVictim(this);
       // Vault cleanly up over the enemy's shoulders (both grounded & mid-air juggled victims!)
       this.pos[0] = clamp(lerp(this.pos[0], target.pos[0], 0.45), -ARENA_BOUND + 0.3, ARENA_BOUND - 0.3);
@@ -755,12 +828,19 @@
         return true;
       }
 
+      // Active Guard-Parry Interception (RT + X/Y Parry Stance catches incoming melee & projectiles -> X-Cross VFX!)
+      if (this.state === 'PARRY_STANCE' && !hit.isExplosion && !hit.isGrab) {
+        this._triggerParrySuccess(hit.attacker || null, hit.fromPos || null, vfx, sound);
+        return false;
+      }
+
       // Authentic 9-Hit Guard Check (blade heats redder every hit; 9th blocked hit -> Guard Break Stagger!)
       if (this.isGuarding() && !hit.unblockable) {
         this.guardHits = Math.min(this.maxGuardHits, this.guardHits + 1);
         this._guardCoolTimer = 1.6;
         this.guardMeter = Math.max(0, Math.round(((this.maxGuardHits - this.guardHits) / this.maxGuardHits) * 100));
         this.counterWindow = 14;
+        this._lastGuardAttacker = hit.attacker || null;
         const sparkPos = [this.pos[0] + Math.sin(this.yaw) * 0.5, this.pos[1] + 1.15, this.pos[2] + Math.cos(this.yaw) * 0.5];
         const heatRatio = this.guardHits / this.maxGuardHits;
         vfx.spawnSparks(sparkPos, 16, [1.0, 0.92 - heatRatio * 0.65, 0.55 - heatRatio * 0.45]);
@@ -850,6 +930,7 @@
       if (this.grabImmunityFrames > 0) this.grabImmunityFrames--;
       if (this._windRunLockFrames > 0) this._windRunLockFrames--;
       if (this.counterWindow > 0) this.counterWindow--;
+      if (this._parryCooldown > 0) this._parryCooldown--;
       if (this.justLandedFrames > 0) this.justLandedFrames--;
       if (this.preLandHeavyBuffer > 0) this.preLandHeavyBuffer--;
       if (this.olutBufferFrames > 0) this.olutBufferFrames--;
@@ -864,7 +945,7 @@
       // - While continuously holding Guard, hits accumulate strictly up to 9 (no auto-decay).
       // - The moment Guard (RT / Shift / L) is released or exited (outside GUARD_BREAK stagger),
       //   guard count immediately resets back to full 9 hits!
-      if (this.state !== 'GUARD_BREAK' && this.state !== 'GUARD_STUN') {
+      if (this.state !== 'GUARD_BREAK' && this.state !== 'GUARD_STUN' && this.state !== 'PARRY_STANCE') {
         if (!input.isDown('guard') || !this.isGuarding()) {
           this.guardHits = 0;
           this._guardCoolTimer = 0;
@@ -982,11 +1063,19 @@
           this.vel[0] *= 0.82;
           this.vel[2] *= 0.82;
 
-          // Counter Attack on fresh X or Y right after blocking!
-          if (this.counterWindow > 0 && (input.consume('light') || input.consume('heavy'))) {
-            this._startAttack('COUNTER', enemies, moveDir, sound, vfx);
-            sound.playGuardClang(true);
-            break;
+          // Guard-Parry (防反): while holding Guard, pressing X or Y triggers Parry!
+          // - Right after blocking a hit (counterWindow > 0): instant Parry Success + X-Cross VFX!
+          // - Before a hit lands: enters active 22-frame PARRY_STANCE to catch incoming steel/projectiles!
+          if (input.consume('light') || input.consume('heavy')) {
+            if (this.counterWindow > 0) {
+              this.guardHits = Math.max(0, this.guardHits - 1);
+              this.guardMeter = Math.max(0, Math.round(((this.maxGuardHits - this.guardHits) / this.maxGuardHits) * 100));
+              this._triggerParrySuccess(this._lastGuardAttacker, null, vfx, sound);
+              break;
+            } else if (this._parryCooldown <= 0) {
+              this._startParryStance(enemies, sound, vfx);
+              break;
+            }
           }
           // Close to enemy -> Guillotine Throw; Far from enemy -> Wind Run!
           if (input.consume('windRun')) {
@@ -1026,6 +1115,50 @@
             this.guardHits = 0;
             this.guardMeter = 100;
             this._enterState('IDLE');
+          }
+          break;
+
+        case 'PARRY_STANCE':
+          // 22-frame active deflection stance (any melee or projectile hit triggers PARRY_SUCCESS + X-Cross VFX!)
+          this.vel[0] *= 0.78;
+          this.vel[2] *= 0.78;
+          if (this.stateFrame >= 6 && moveDir && input.isDown('guard')) {
+            this._startReverseWind(moveDir, sound, vfx);
+            break;
+          }
+          if (this.stateFrame >= 22) {
+            this._parryCooldown = 6;
+            if (input.isDown('guard')) {
+              this._enterState('GUARD');
+            } else {
+              this.guardHits = 0;
+              this.guardMeter = 100;
+              this._enterState('IDLE');
+            }
+          }
+          break;
+
+        case 'PARRY_SUCCESS':
+          // Invincible golden flash window after X-Cross Parry!
+          // Press Y -> True Dragon Gleam (真龙闪华 small-area 360° burst)! Press X -> Fast Counter Slash!
+          this.vel[0] *= 0.75;
+          this.vel[2] *= 0.75;
+          if (this.stateFrame >= 2) {
+            if (input.consume('heavy')) {
+              this._startAttack('TRUE_DRAGON_GLEAM', enemies, moveDir, sound, vfx);
+              break;
+            }
+            if (input.consume('light')) {
+              this._startAttack('COUNTER', enemies, moveDir, sound, vfx);
+              break;
+            }
+            if (input.consume('windRun')) {
+              this._triggerWindRunOrGuillotine(enemies, moveDir, sound, vfx);
+              break;
+            }
+          }
+          if (this.stateFrame >= 36) {
+            this._enterState(input.isDown('guard') ? 'GUARD' : 'IDLE');
           }
           break;
 
@@ -1338,8 +1471,12 @@
         return;
       }
 
-      // Priority 3: Guard & Reverse Wind (RT)
+      // Priority 3: Guard, Guard-Parry (RT + Attack) & Reverse Wind (RT + LS)
       if (input.isDown('guard')) {
+        if ((input.consume('light') || input.consume('heavy')) && this._parryCooldown <= 0) {
+          this._startParryStance(enemies, sound, vfx);
+          return;
+        }
         if (moveDir && (input.isPressed('guard') || input.moveMag > 0.55)) {
           this._startReverseWind(moveDir, sound, vfx);
           return;
@@ -1713,7 +1850,7 @@
           airHoverVy: mv.airHoverVy || 0,
           fromPos: this.pos,
           heavy: mv.heavy,
-          isCounter: mv.id === 'COUNTER',
+          isCounter: mv.id === 'COUNTER' || mv.id === 'TRUE_DRAGON_GLEAM',
         }, this, vfx, sound);
 
         if (res.hit) {
@@ -1912,6 +2049,8 @@
         const fx = Math.sin(this._gtThrowYaw);
         const fz = Math.cos(this._gtThrowYaw);
         t.launchThrown(fx * 26.5, 4.6, fz * 26.5, this, enemies, vfx, sound);
+        // Keep Ryu 100% invincible through the post-throw backflip descent too!
+        this.invincibleFrames = Math.max(this.invincibleFrames, 26);
         this.vel[0] = -fx * 4.5;
         this.vel[1] = 6.2;
         this.vel[2] = -fz * 4.5;
@@ -2579,6 +2718,16 @@
           targetPose = POSES.guard;
           blend = 0.48;
           break;
+        case 'PARRY_STANCE':
+          targetPose = POSES.parryStance;
+          blend = 0.72;
+          break;
+        case 'PARRY_SUCCESS':
+          targetPose = POSES.parrySuccess;
+          blend = 0.76;
+          emitTrail = this.stateFrame <= 10;
+          trailCol = TRAIL_GOLD;
+          break;
         case 'DODGE':
           targetPose = getDodgeRollPose(this.stateFrame / 16);
           blend = 0.78;
@@ -2734,6 +2883,17 @@
       } else if (this.state === 'OT' || this.state === 'IZUNA_DROP') {
         bladeGlow = [1.4, 0.35, 0.25];
         rimOverride = [1.0, 0.78, 0.30, 0.85];
+      } else if (this.state === 'GUILLOTINE_THROW') {
+        rimOverride = [0.65, 0.92, 1.0, 0.82];
+      } else if (this.state === 'PARRY_STANCE') {
+        bladeGlow = [1.1, 0.95, 0.55];
+        bladeColorOverride = [1.0, 0.96, 0.82];
+        rimOverride = [1.0, 0.90, 0.52, 0.86];
+      } else if (this.state === 'PARRY_SUCCESS' || (this.state === 'ATTACK' && this.move && this.move.id === 'TRUE_DRAGON_GLEAM')) {
+        bladeGlow = [2.0, 0.92, 0.25];
+        bladeColorOverride = [1.0, 0.90, 0.48];
+        rimOverride = [1.0, 0.75, 0.24, 0.96];
+        renderer.addPointLight(this._renderPos[0], this._renderPos[1] + 1.25, this._renderPos[2], 1.0, 0.65, 0.20, 7.5, 2.0);
       } else if (this.counterWindow > 0) {
         rimOverride = [1.0, 0.95, 0.55, 0.92];
       }
@@ -2752,13 +2912,14 @@
         breatheWeight: breatheW,
       });
 
-      // Subtle glowing Guard shield ring when actively guarding
-      if (this.isGuarding()) {
-        Mat4.fromTRSEuler(this._mTmp, this._renderPos[0], 0.12, this._renderPos[2], 0, time * 2.5, 0, 1.15, 1, 1.15);
+      // Subtle glowing Guard / Parry ring when actively guarding or parrying
+      if (this.isGuarding() || this.state === 'PARRY_STANCE' || this.state === 'PARRY_SUCCESS') {
+        const isParryHot = this.state === 'PARRY_SUCCESS' || this.state === 'PARRY_STANCE' || this.counterWindow > 0;
+        Mat4.fromTRSEuler(this._mTmp, this._renderPos[0], 0.12, this._renderPos[2], 0, time * (isParryHot ? 5.0 : 2.5), 0, isParryHot ? 1.32 : 1.15, 1, isParryHot ? 1.32 : 1.15);
         renderer.submitMesh(meshes.ring, this._mTmp, {
-          color: this.counterWindow > 0 ? [1.0, 0.92, 0.42] : [0.38, 0.78, 1.0],
-          emissive: this.counterWindow > 0 ? [1.2, 1.0, 0.3] : [0.35, 0.75, 1.1],
-          alpha: 0.42,
+          color: isParryHot ? [1.0, 0.85, 0.32] : [0.88, 0.18, 0.22],
+          emissive: isParryHot ? [1.4, 1.05, 0.28] : [0.95, 0.16, 0.20],
+          alpha: isParryHot ? 0.62 : 0.40,
           castShadow: false,
         });
       }

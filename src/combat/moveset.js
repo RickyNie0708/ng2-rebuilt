@@ -177,7 +177,7 @@
       nextX: null, nextY: null,
     },
 
-    // ---- Counter Attack (Block timing + X/Y) ----
+    // ---- Counter Attack (Parry -> X Quick Riposte) ----
     COUNTER: {
       id: 'COUNTER', name: '弹反斩 (Counter)',
       startup: 4, active: 7, recovery: 12,
@@ -187,6 +187,19 @@
       invincibleEnd: 18,
       animStyle: 'slashR', trailColor: TRAIL_GOLD, heavy: true,
       slashArc: { tilt: 0.24, sweep: 270, radius: 2.95, thick: 0.95, start: -135 },
+      nextX: null, nextY: null,
+    },
+
+    // ---- True Dragon Gleam (Parry Success -> Y Small-Area Burst Slash!) ----
+    TRUE_DRAGON_GLEAM: {
+      id: 'TRUE_DRAGON_GLEAM', name: '真龙闪华 (True Dragon Gleam)',
+      startup: 6, active: 10, recovery: 18,
+      cancelAt: 99, shurikenCancelAt: 20, dodgeCancelAt: 18,
+      damage: 68, delimbRate: 0.96, decapChance: 0.35, delimbLimbs: ['leftArm', 'rightArm', 'leftLeg', 'rightLeg'], guardDamage: 120,
+      hitstop: 9, range: 4.15, arcDeg: 360, lungeSpeed: 4.2, knockback: 9.0, launchVy: 4.6,
+      invincibleEnd: 28,
+      animStyle: 'spin360', trailColor: TRAIL_GOLD, heavy: true,
+      slashArc: { tilt: 0.06, sweep: 360, radius: 3.85, thick: 1.22, start: -180 },
       nextX: null, nextY: null,
     },
 

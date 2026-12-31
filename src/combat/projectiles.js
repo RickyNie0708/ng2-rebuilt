@@ -224,15 +224,19 @@
           }
           const d = Math.hypot(pPos[0] - p.x, (pPos[1] + 1.05) - p.y, pPos[2] - p.z);
           if (d < 0.75) {
-            player.receiveAttack({
-              damage: 16 * p.dmgScale,
-              guardDamage: 24,
-              fromPos: [p.x - p.vx * 0.1, p.y, p.z - p.vz * 0.1],
-              isProjectile: true,
-              unblockable: false,
-            }, vfx, sound);
-            this.items.splice(i, 1);
-            continue;
+            if (player.isInvincible()) {
+              // Whizzes cleanly past Ryu's invincibility frames (OT / Guillotine Throw / Dodge / Parry)!
+            } else {
+              player.receiveAttack({
+                damage: 16 * p.dmgScale,
+                guardDamage: 24,
+                fromPos: [p.x - p.vx * 0.1, p.y, p.z - p.vz * 0.1],
+                isProjectile: true,
+                unblockable: false,
+              }, vfx, sound);
+              this.items.splice(i, 1);
+              continue;
+            }
           }
           if (p.y < 0.05 || Math.abs(p.x) > 25 || Math.abs(p.z) > 25) {
             vfx.spawnSparks([p.x, Math.max(0.08, p.y), p.z], 6, [1.0, 0.5, 0.15]);
@@ -263,6 +267,17 @@
             if (distP < 0.85) {
               if (player.isInvincible()) {
                 // Passes clean through i-frames!
+              } else if (player.state === 'PARRY_STANCE') {
+                // Parried flying Incendiary Shuriken! Shatter harmlessly & trigger X-Cross Parry Success!
+                player.receiveAttack({
+                  damage: 0,
+                  guardDamage: 0,
+                  fromPos: [p.x, p.y, p.z],
+                  isProjectile: true,
+                  unblockable: false,
+                }, vfx, sound);
+                this.items.splice(i, 1);
+                continue;
               } else if (player.isGuarding()) {
                 // Blocked! Deflects onto floor right near feet (authentic NG2!)
                 sound.playGuardClang(false);

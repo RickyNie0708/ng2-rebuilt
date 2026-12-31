@@ -79,6 +79,33 @@
       twoHandGrip: 1.0,
     },
 
+    // Active Guard-Parry Deflection Stance (blade angled sharply forward to catch incoming steel!)
+    parryStance: {
+      rootY: -0.22,
+      pelvisYaw: -0.52, pelvisRoll: -0.06,
+      torsoPitch: 0.34, torsoYaw: -0.66, torsoRoll: 0.08,
+      headPitch: -0.20, headYaw: 0.92,
+      rArmX: -1.52, rArmY: -0.38, rArmZ: -0.22, rForeX: -0.64, rForeY: -0.55,
+      wpnX: -0.42, wpnY: 0.58, wpnZ: 1.32,
+      lThighX: -0.78, lThighY: 0.30, lThighZ: 0.20, lShinX: 1.14, lFootX: -0.36,
+      rThighX: 0.56, rThighY: -0.30, rThighZ: -0.20, rShinX: 0.74, rFootX: -0.28,
+      twoHandGrip: 1.0,
+    },
+
+    // Parry Success Coiled Flash-Ready Pose (blade swept wide & blazing gold, ready to unleash 真龙闪华 on Y!)
+    parrySuccess: {
+      rootY: -0.26,
+      pelvisYaw: 0.48, pelvisRoll: 0.06,
+      torsoPitch: 0.28, torsoYaw: 0.78, torsoRoll: -0.08,
+      headPitch: -0.18, headYaw: -0.72,
+      rArmX: -0.82, rArmY: 1.18, rArmZ: 0.24, rForeX: -0.36, rForeY: 0.58,
+      wpnX: 0.16, wpnY: -0.22, wpnZ: 1.38,
+      lArmX: -0.92, lArmY: 0.48, lArmZ: 0.38, lForeX: -1.12,
+      lThighX: -0.82, lThighY: 0.30, lThighZ: 0.22, lShinX: 1.16, lFootX: -0.36,
+      rThighX: 0.62, rThighY: -0.28, rThighZ: -0.22, rShinX: 0.68, rFootX: -0.24,
+      twoHandGrip: 0.15,
+    },
+
     jump: {
       rootY: 0.10,
       torsoPitch: 0.22,

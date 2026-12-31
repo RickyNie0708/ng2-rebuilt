@@ -35,6 +35,7 @@
         techSub: document.getElementById('tech-sub'),
         waveBanner: document.getElementById('hud-wave-banner'),
         alertOT: document.getElementById('alert-ot'),
+        alertParry: document.getElementById('alert-parry'),
         alertIS: document.getElementById('alert-is'),
         alertGrab: document.getElementById('alert-grab'),
         grabFill: document.getElementById('grab-fill'),
@@ -804,9 +805,13 @@
         this.el.waveBanner.classList.remove('visible');
       }
 
-      // 7. Critical Combat Alerts (OT Prompt / IS Tag Warning / Grab Escape)
+      // 7. Critical Combat Alerts (OT Prompt / Parry Follow-up / IS Tag Warning / Grab Escape)
       const otReady = !player.isDead() && player.state !== 'OT' && player.findDelimbedOTTarget(director.enemies) !== null;
       this.el.alertOT.classList.toggle('visible', otReady);
+
+      if (this.el.alertParry) {
+        this.el.alertParry.classList.toggle('visible', !player.isDead() && player.state === 'PARRY_SUCCESS');
+      }
 
       const isWarn = projectiles.getPlayerISWarning();
       this.el.alertIS.classList.toggle('visible', isWarn.count > 0);

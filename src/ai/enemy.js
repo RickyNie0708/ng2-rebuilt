@@ -10,7 +10,7 @@
 (function (global) {
   'use strict';
   const NG2 = (global.NG2 = global.NG2 || {});
-  const { Vec3, Mat4, clamp, lerpAngle, randRange } = NG2.Math;
+  const { Vec3, Mat4, clamp, lerp, lerpAngle, randRange } = NG2.Math;
   const { POSES, getRunPose, getCrawlPose, getAttackPose } = NG2.Poses;
 
   const ARENA_BOUND = 21.0;
@@ -266,6 +266,27 @@
     beginGuillotineVictim(player) {
       this._enter('GUILLOTINE_VICTIM');
       this.vel[0] = 0; this.vel[1] = 0; this.vel[2] = 0;
+    }
+
+    /**
+     * Called when Ryu successfully parries this enemy's strike (wide-open heavy deflection stagger!)
+     */
+    onParried(player, vfx, sound) {
+      if (!this.alive || this.state === 'OT_VICTIM') return;
+      this.attackHitApplied = true;
+      this.isGrabbingPlayer = false;
+      this._enter('HURT');
+      // Negative starting frame gives a generous ~42-frame open stagger window for True Dragon Gleam follow-up!
+      this.stateFrame = -26;
+      this.hitFlash = 1.0;
+      const dx = this.pos[0] - player.pos[0];
+      const dz = this.pos[2] - player.pos[2];
+      const l = Math.hypot(dx, dz) || 1;
+      this.vel[0] = (dx / l) * 6.4;
+      this.vel[2] = (dz / l) * 6.4;
+      this._facePos(player.pos, 1.0);
+      this.aiCooldown = Math.max(this.aiCooldown, 0.85);
+      vfx.spawnSparks([this.pos[0], this.pos[1] + 1.15, this.pos[2]], 18, [1.0, 0.92, 0.45]);
     }
 
     launchThrown(vx, vy, vz, player, enemies, vfx, sound) {
@@ -576,8 +597,32 @@
 
       const distToP = Vec3.distXZ(this.pos, player.pos);
 
+      // Authentic NG2 OT Respect / Vigilance: while Ryu executes an enemy (OT), all other active enemies
+      // immediately hold off attacking and circle warily on guard around the perimeter!
+      if (
+        player.state === 'OT' &&
+        aiMode !== 'PASSIVE' &&
+        this.state !== 'HURT' &&
+        this.state !== 'AIR_JUGGLED' &&
+        this.state !== 'THROWN' &&
+        this.state !== 'DOWNED' &&
+        this.state !== 'BACKFLIP'
+      ) {
+        if (this.state !== 'OT_WATCH') {
+          this.attackHitApplied = true;
+          this.isGrabbingPlayer = false;
+          this._enter('OT_WATCH');
+        }
+      } else if (this.state === 'OT_WATCH' && player.state !== 'OT') {
+        this._enter(this.isDelimbed() ? 'DELIMB_CHASE' : 'STALK');
+      }
+
       // ==================== AI STATE MACHINE ====================
       switch (this.state) {
+        case 'OT_WATCH':
+          this._stepOTWatch(dt, player, distToP, diffCfg);
+          break;
+
         case 'HURT':
           this.vel[0] *= 0.84;
           this.vel[2] *= 0.84;
@@ -765,6 +810,44 @@
 
       // Update Rig Animation
       this._updatePose(dt, vfx);
+    }
+
+    _stepOTWatch(dt, player, distToP, diffCfg) {
+      this._facePos(player.pos, 0.28);
+      this.aiCooldown = Math.max(this.aiCooldown, randRange(0.28, 0.56) * diffCfg.cooldownMul);
+
+      this.strafeTimer -= dt;
+      if (this.strafeTimer <= 0) {
+        this.strafeTimer = randRange(0.9, 1.9);
+        this.strafeDir = -this.strafeDir;
+      }
+
+      const toPX = (player.pos[0] - this.pos[0]) / Math.max(0.01, distToP);
+      const toPZ = (player.pos[2] - this.pos[2]) / Math.max(0.01, distToP);
+      const tangX = -toPZ * this.strafeDir;
+      const tangZ = toPX * this.strafeDir;
+
+      // Keep a tense, respectful perimeter ring around the OT execution without attacking or crowding!
+      const minRing = this.type === 'bow' ? 11.2 : (this.isDelimbed() ? 4.4 : 5.2);
+      const maxRing = this.type === 'bow' ? 15.0 : (this.isDelimbed() ? 6.2 : 7.4);
+
+      let radial = 0;
+      if (distToP < minRing) radial = -0.95;      // Cautiously back off out of execution zone
+      else if (distToP > maxRing) radial = 0.55;  // Creep slowly into flanking perimeter
+
+      const lateral = this.isCrawler() ? 0.15 : 0.42;
+      let mx = toPX * radial + tangX * lateral;
+      let mz = toPZ * radial + tangZ * lateral;
+      const ml = Math.hypot(mx, mz);
+      if (ml < 0.05) {
+        this.vel[0] *= 0.80;
+        this.vel[2] *= 0.80;
+      } else {
+        const spd = this.spec.moveSpeed * (this.isCrawler() ? 0.28 : (radial < 0 ? 0.62 : 0.34));
+        this.vel[0] = lerp(this.vel[0], (mx / ml) * spd, 0.25);
+        this.vel[2] = lerp(this.vel[2], (mz / ml) * spd, 0.25);
+        this.runPhase += dt * (radial < 0 ? 9.5 : 6.5);
+      }
     }
 
     _stepStalk(dt, player, distToP, diffCfg, aiMode, sound, vfx) {
@@ -1040,7 +1123,15 @@
       let blend = 0.32;
       let emitTrail = false;
 
-      if (this.state === 'STALK') {
+      if (this.state === 'OT_WATCH') {
+        const spd = Math.hypot(this.vel[0], this.vel[2]);
+        if (this.isCrawler()) {
+          targetPose = spd > 0.6 ? getCrawlPose(this.runPhase) : POSES.crawlBase;
+        } else {
+          targetPose = spd > 2.2 ? getRunPose(this.runPhase, false) : POSES.guard;
+        }
+        blend = 0.42;
+      } else if (this.state === 'STALK') {
         const spd = Math.hypot(this.vel[0], this.vel[2]);
         targetPose = spd > 1.0 ? getRunPose(this.runPhase, false) : POSES.idle;
       } else if (this.state === 'DELIMB_CHASE') {
