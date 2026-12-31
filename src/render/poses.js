@@ -191,6 +191,29 @@
       lThighX: 0.1, lShinX: 0.15, rThighX: 0.15, rShinX: 0.2,
       twoHandGrip: 0,
     },
+
+    // Synchronized OT Victim Agony Poses (React physically to Ryu's Dragon Sword slices & impales!)
+    otStagger: {
+      rootY: -0.14, rootPitch: -0.24, torsoPitch: -0.34, torsoYaw: 0.35, headPitch: -0.52,
+      lArmX: -0.68, lArmZ: 0.78, lForeX: -0.92,
+      rArmX: -0.68, rArmZ: -0.78, rForeX: -0.92,
+      lThighX: -0.42, lShinX: 0.72, rThighX: 0.32, rShinX: 0.65,
+      twoHandGrip: 0,
+    },
+    otImpaled: {
+      rootY: -0.04, rootPitch: -0.46, torsoPitch: -0.56, torsoYaw: -0.18, headPitch: -0.82,
+      lArmX: -1.45, lArmZ: 1.18, lForeX: -0.35,
+      rArmX: -1.45, rArmZ: -1.18, rForeX: -0.35,
+      lThighX: -0.25, lShinX: 0.42, rThighX: 0.28, rShinX: 0.48,
+      twoHandGrip: 0,
+    },
+    otCrawlerPinned: {
+      rootY: -0.06, rootPitch: 1.48, torsoPitch: -0.55, torsoYaw: 0.22, headPitch: -0.95,
+      lArmX: -1.85, lArmZ: 0.85, lForeX: -0.25,
+      rArmX: -1.85, rArmZ: -0.85, rForeX: -0.25,
+      lThighX: 0.15, lShinX: 0.15, rThighX: 0.15, rShinX: 0.15,
+      twoHandGrip: 0,
+    },
   };
 
   // ==================== 5-TO-6 KEYFRAME KINETIC-CHAIN ATTACK TIMELINES ====================
@@ -266,22 +289,82 @@
       { t: 1.00, ease: 'out', pose: { rootY: -0.26, rootPitch: 0.14, torsoPitch: 0.60, rArmX: -0.20, rArmY: 0.14, rArmZ: -0.08, wpnX: 0.98, lThighX: -0.92, lShinX: 1.32, lFootX: -0.42, rThighX: 0.78, rShinX: 0.88, rFootX: -0.32, twoHandGrip: 0.95 } },
     ],
 
-    // Legless Crawler OT: Vault leap -> Two-Handed Vertical Heart Impale -> Ripping Spin Decapitation!
-    otCrawler: [
-      { t: 0.00, pose: POSES.jump },
-      { t: 0.20, ease: 'out', pose: { rootY: 0.62, rootPitch: 0.36, torsoPitch: -0.26, rArmX: -2.88, rArmZ: -0.06, rForeX: -0.14, wpnX: -0.36, lThighX: -0.98, lShinX: 1.48, rThighX: 0.36, rShinX: 0.88, twoHandGrip: 1.0 } },
-      { t: 0.38, ease: 'expo', pose: { rootY: -0.36, rootPitch: 0.22, torsoPitch: 0.70, rArmX: -0.20, rArmZ: -0.04, rForeX: -0.04, wpnX: 1.18, lThighX: -0.98, lShinX: 1.42, lFootX: -0.45, rThighX: 0.82, rShinX: 1.08, twoHandGrip: 1.0 } },
-      { t: 0.66, ease: 'inout', pose: { rootY: -0.28, rootYaw: -0.68, torsoPitch: 0.48, torsoYaw: -0.88, rArmX: -0.56, rArmY: -0.98, rArmZ: -0.88, wpnX: 0.66, wpnZ: -1.18, lThighX: -0.84, lShinX: 1.18, rThighX: 0.70, rShinX: 0.88, twoHandGrip: 0.55 } },
-      { t: 0.84, ease: 'expo', pose: { rootY: -0.10, rootYaw: Math.PI * 1.15, torsoPitch: 0.22, torsoYaw: 1.10, rArmX: -1.38, rArmY: 1.40, rArmZ: 0.14, wpnX: 0.12, wpnZ: 1.52, lThighX: -0.58, lShinX: 0.80, rThighX: 0.58, rShinX: 0.58, twoHandGrip: 0 } },
+    // ==================== 5 EXTENDED CINEMATIC OBLITERATION TECHNIQUE (OT / 处决) CHOREOGRAPHIES ====================
+
+    // OT #1 (Standing): 龙牙穿心斩首 — Deep Heart Thrust -> Rising Torso Rip -> Full-Spin Two-Handed Decapitation -> Chiburi!
+    otNeckRend: [
+      { t: 0.00, pose: { rootY: -0.22, pelvisYaw: -0.68, torsoPitch: 0.42, torsoYaw: -0.78, headYaw: 0.72, rArmX: 0.28, rArmY: -0.62, rArmZ: -0.30, rForeX: -1.24, wpnX: 0.34, lThighX: -0.72, lShinX: 1.06, rThighX: 0.68, rShinX: 0.72, twoHandGrip: 0.45 } },
+      { t: 0.16, ease: 'inout', pose: { rootY: -0.26, pelvisYaw: -0.74, torsoPitch: 0.46, torsoYaw: -0.86, headYaw: 0.80, rArmX: 0.32, rArmY: -0.68, rArmZ: -0.32, rForeX: -1.32, wpnX: 0.28, lThighX: -0.82, lShinX: 1.16, rThighX: 0.78, rShinX: 0.74, twoHandGrip: 0.85 } },
+      // Strike 1 (t=0.25): Full-extension ribcage impale thrust straight through victim's chest!
+      { t: 0.25, ease: 'expo', pose: { rootY: -0.28, pelvisYaw: -0.32, torsoPitch: 0.58, torsoYaw: -0.36, headPitch: -0.32, headYaw: 0.36, rArmX: -1.56, rArmY: 0.14, rArmZ: -0.04, rForeX: -0.04, rForeY: 0.42, wpnX: 0.02, wpnZ: 0.0, lThighX: -1.04, lShinX: 1.24, rThighX: 0.96, rShinX: 0.36, twoHandGrip: 0.95 } },
+      { t: 0.38, ease: 'inout', pose: { rootY: -0.32, pelvisYaw: -0.45, torsoPitch: 0.54, torsoYaw: -0.58, rArmX: -0.65, rArmY: -0.52, rArmZ: -0.25, rForeX: -0.18, wpnX: 0.65, wpnZ: -0.30, lThighX: -0.94, lShinX: 1.28, rThighX: 0.80, rShinX: 0.78, twoHandGrip: 1.0 } },
+      // Strike 2 (t=0.50): Violent upward diagonal gut-to-shoulder rip!
+      { t: 0.50, ease: 'expo', pose: { rootY: 0.04, pelvisYaw: 0.42, torsoPitch: -0.16, torsoYaw: 0.76, headPitch: -0.08, headYaw: -0.64, rArmX: -2.42, rArmY: 0.48, rArmZ: -0.18, rForeX: -0.08, wpnX: -0.32, wpnZ: 0.46, lThighX: -0.64, lShinX: 0.84, rThighX: 0.48, rShinX: 0.58, twoHandGrip: 0.92 } },
+      { t: 0.62, ease: 'inout', pose: { rootY: -0.18, rootYaw: -0.48, pelvisYaw: -0.54, torsoPitch: 0.24, torsoYaw: -1.12, headYaw: 0.96, rArmX: -1.32, rArmY: -1.38, rArmZ: -0.95, rForeX: -0.22, wpnX: 0.08, wpnZ: -1.34, lThighX: -0.72, lShinX: 1.02, rThighX: 0.68, rShinX: 0.72, twoHandGrip: 0.90 } },
+      // Strike 3 (t=0.74): Blazing horizontal neck-level spinning decapitation!
+      { t: 0.74, ease: 'expo', pose: { rootY: -0.16, rootYaw: Math.PI * 1.15, pelvisYaw: 0.58, torsoPitch: 0.30, torsoYaw: 1.28, headYaw: -1.06, rArmX: -1.46, rArmY: 1.48, rArmZ: 0.16, rForeX: -0.06, rForeY: 0.72, wpnX: 0.08, wpnZ: 1.56, lArmX: 0.84, lArmZ: 0.80, lThighX: -0.78, lShinX: 0.98, rThighX: 0.78, rShinX: 0.52, twoHandGrip: 0.20 } },
+      { t: 0.88, ease: 'back', pose: { rootY: -0.10, rootYaw: Math.PI * 2.0, torsoPitch: 0.18, torsoYaw: 0.45, headYaw: -0.42, rArmX: -0.42, rArmY: -0.82, rArmZ: -0.84, rForeX: -0.24, wpnX: 0.56, wpnZ: -0.86, lThighX: -0.52, lShinX: 0.74, rThighX: 0.44, rShinX: 0.52, twoHandGrip: 0 } },
       { t: 1.00, ease: 'out', pose: POSES.idle },
     ],
 
-    // Standing Armless OT: Iaijutsu pass-through flash-cut -> spin back two-handed bisect!
-    otStanding: [
+    // OT #2 (Standing): 居合瞬闪 · 背后贯脊斩 — Iaijutsu Pass-Through Cut -> 180° Pivot -> Back Spine Impale -> Overhead Cleave!
+    otFlashBisect: [
       { t: 0.00, pose: POSES.utCharge },
-      { t: 0.28, ease: 'expo', pose: { rootY: -0.28, torsoPitch: 0.54, torsoYaw: 1.30, rArmX: -1.38, rArmY: 1.48, rArmZ: 0.16, rForeX: -0.05, rForeY: 0.75, lArmX: 0.92, lArmZ: 0.82, wpnX: 0.10, wpnZ: 1.56, lThighX: -0.88, lShinX: 1.18, rThighX: 0.88, rShinX: 0.56, twoHandGrip: 0.1 } },
-      { t: 0.56, ease: 'inout', pose: { rootY: -0.18, rootYaw: Math.PI, torsoPitch: -0.18, torsoYaw: -0.78, rArmX: -2.72, rArmY: -0.34, rArmZ: -0.18, rForeX: -0.42, wpnX: -0.56, lThighX: -0.58, lShinX: 0.82, rThighX: 0.58, rShinX: 0.68, twoHandGrip: 1.0 } },
-      { t: 0.76, ease: 'expo', pose: { rootY: -0.24, rootYaw: Math.PI * 2.0, torsoPitch: 0.54, torsoYaw: 0.88, rArmX: -0.24, rArmY: 0.68, rArmZ: -0.18, wpnX: 0.96, wpnZ: 0.58, lThighX: -0.86, lShinX: 1.16, rThighX: 0.78, rShinX: 0.68, twoHandGrip: 0.85 } },
+      { t: 0.16, ease: 'inout', pose: { rootY: -0.34, pelvisYaw: -0.58, torsoPitch: 0.56, torsoYaw: -1.08, headPitch: -0.34, headYaw: 0.95, rArmX: -0.22, rArmY: -1.36, rArmZ: -1.04, rForeX: -0.68, wpnX: 0.22, wpnZ: -1.32, lThighX: -0.96, lShinX: 1.34, rThighX: 0.86, rShinX: 0.78, twoHandGrip: 0.70 } },
+      // Strike 1 (t=0.27): Supersonic iaijutsu draw-slash passing right through victim!
+      { t: 0.27, ease: 'expo', pose: { rootY: -0.28, pelvisYaw: 0.62, torsoPitch: 0.50, torsoYaw: 1.32, headYaw: -1.10, rArmX: -1.42, rArmY: 1.50, rArmZ: 0.18, rForeX: -0.04, rForeY: 0.78, lArmX: 0.96, lArmZ: 0.84, wpnX: 0.08, wpnZ: 1.58, lThighX: -0.92, lShinX: 1.16, rThighX: 0.92, rShinX: 0.54, twoHandGrip: 0.05 } },
+      { t: 0.44, ease: 'inout', pose: { rootY: -0.22, pelvisYaw: -0.52, torsoPitch: 0.36, torsoYaw: -0.68, headYaw: 0.62, rArmX: 0.24, rArmY: -0.56, rArmZ: -0.28, rForeX: -1.20, wpnX: 0.32, lThighX: -0.74, lShinX: 1.06, rThighX: 0.68, rShinX: 0.68, twoHandGrip: 0.85 } },
+      // Strike 2 (t=0.58): Ruthless back-spine impale!
+      { t: 0.58, ease: 'expo', pose: { rootY: -0.24, pelvisYaw: -0.28, torsoPitch: 0.54, torsoYaw: -0.28, headPitch: -0.30, headYaw: 0.28, rArmX: -1.56, rArmY: 0.12, rArmZ: -0.04, rForeX: -0.04, wpnX: 0.02, lThighX: -0.98, lShinX: 1.22, rThighX: 0.90, rShinX: 0.42, twoHandGrip: 1.0 } },
+      { t: 0.67, ease: 'inout', pose: { rootY: 0.06, pelvisYaw: -0.22, torsoPitch: -0.28, torsoYaw: -0.34, rArmX: -2.92, rArmY: -0.18, rArmZ: -0.08, rForeX: -0.62, wpnX: -0.62, lThighX: -0.62, lShinX: 0.92, rThighX: 0.46, rShinX: 0.62, twoHandGrip: 1.0 } },
+      // Strike 3 (t=0.76): Overhead two-handed Dragon Sword bisection cleave!
+      { t: 0.76, ease: 'expo', pose: { rootY: -0.34, pelvisYaw: 0.46, torsoPitch: 0.68, torsoYaw: 0.74, headPitch: -0.38, headYaw: -0.62, rArmX: -0.18, rArmY: 0.62, rArmZ: -0.14, rForeX: -0.04, wpnX: 1.06, wpnZ: 0.42, lThighX: -0.96, lShinX: 1.32, rThighX: 0.86, rShinX: 0.76, twoHandGrip: 0.95 } },
+      { t: 0.89, ease: 'back', pose: { rootY: -0.20, torsoPitch: 0.42, torsoYaw: 0.48, rArmX: -0.32, rArmY: 0.46, rForeX: -0.22, wpnX: 0.82, wpnZ: 0.28, lThighX: -0.68, lShinX: 0.94, rThighX: 0.62, rShinX: 0.62, twoHandGrip: 0.50 } },
+      { t: 1.00, ease: 'out', pose: POSES.idle },
+    ],
+
+    // OT #3 (Standing): 飞跃旋身斩 — Rising Cut -> Acrobatic Flip Vault OVER Enemy -> Plunging Back Cleave -> Reverse Spin Decapitation!
+    otVaultGuillotine: [
+      { t: 0.00, pose: { rootY: -0.28, torsoPitch: 0.50, torsoYaw: -0.78, rArmX: 0.68, rArmY: -0.54, rArmZ: -0.32, rForeX: -0.24, wpnX: 1.02, wpnZ: -0.34, lThighX: -0.84, lShinX: 1.24, rThighX: 0.70, rShinX: 0.96, twoHandGrip: 0.90 } },
+      // Strike 1 (t=0.22): Rising diagonal upward slash!
+      { t: 0.22, ease: 'expo', pose: { rootY: 0.14, torsoPitch: -0.12, torsoYaw: 0.58, rArmX: -2.62, rArmY: 0.36, rArmZ: -0.16, rForeX: -0.08, wpnX: -0.38, wpnZ: 0.28, lThighX: -0.82, lShinX: 1.12, rThighX: 0.34, rShinX: 0.54, twoHandGrip: 0.85 } },
+      // High acrobatic somersault right over the enemy's head!
+      { t: 0.42, ease: 'inout', pose: { rootY: 0.26, rootPitch: Math.PI * 1.15, torsoPitch: 0.62, rArmX: -1.42, rArmZ: -0.32, rForeX: -1.25, wpnX: 0.62, lArmX: -1.36, lArmZ: 0.32, lForeX: -1.35, lThighX: -1.48, lShinX: 2.10, rThighX: -1.22, rShinX: 1.92, twoHandGrip: 0 } },
+      // Strike 2 (t=0.60): Plunging shoulder cleave straight down on landing!
+      { t: 0.60, ease: 'expo', pose: { rootY: -0.32, rootPitch: Math.PI * 2.0, torsoPitch: 0.64, torsoYaw: 0.52, rArmX: -0.22, rArmY: 0.46, rArmZ: -0.14, rForeX: -0.05, wpnX: 1.04, wpnZ: 0.36, lThighX: -0.94, lShinX: 1.30, rThighX: 0.82, rShinX: 0.84, twoHandGrip: 1.0 } },
+      // Strike 3 (t=0.77): Blazing reverse horizontal spin decapitation!
+      { t: 0.77, ease: 'expo', pose: { rootY: -0.14, rootPitch: Math.PI * 2.0, rootYaw: -Math.PI * 1.05, torsoPitch: 0.24, torsoYaw: -1.32, headYaw: 1.12, rArmX: -1.38, rArmY: -1.48, rArmZ: -1.16, rForeX: -0.08, rForeY: -0.74, wpnX: 0.12, wpnZ: -1.56, lArmX: -0.94, lArmZ: 0.80, lThighX: -0.72, lShinX: 0.94, rThighX: 0.68, rShinX: 0.54, twoHandGrip: 0 } },
+      { t: 0.90, ease: 'back', pose: { rootY: -0.12, rootPitch: Math.PI * 2.0, rootYaw: -Math.PI * 2.0, torsoPitch: 0.22, torsoYaw: -0.42, rArmX: -0.78, rArmY: -0.82, rArmZ: -0.72, rForeX: -0.35, wpnX: 0.38, wpnZ: -0.92, lThighX: -0.54, lShinX: 0.78, rThighX: 0.48, rShinX: 0.54, twoHandGrip: 0 } },
+      { t: 1.00, ease: 'out', pose: POSES.idle },
+    ],
+
+    // OT #4 (Crawler): 飞身贯心 · 扭刃断颈 — High Leap -> Vertical Back/Heart Impale -> Blade Twist -> Pull-Out Low Spin Decapitation!
+    otCrawlerImpale: [
+      { t: 0.00, pose: POSES.jump },
+      { t: 0.16, ease: 'out', pose: { rootY: 0.25, rootPitch: 0.32, torsoPitch: -0.28, rArmX: -2.92, rArmZ: -0.06, rForeX: -0.16, wpnX: -0.42, lThighX: -0.98, lShinX: 1.48, rThighX: 0.36, rShinX: 0.88, twoHandGrip: 1.0 } },
+      // Strike 1 (t=0.27): Slam Dragon Sword straight vertically down into crawler's chest/back!
+      { t: 0.27, ease: 'expo', pose: { rootY: -0.42, rootPitch: 0.24, torsoPitch: 0.76, headPitch: -0.45, rArmX: -0.12, rArmY: 0.08, rArmZ: -0.04, rForeX: -0.04, wpnX: 1.24, lThighX: -1.04, lShinX: 1.48, lFootX: -0.48, rThighX: 0.86, rShinX: 1.18, twoHandGrip: 1.0 } },
+      // Strike 2 (t=0.43): Violent embedded blade twist & rip!
+      { t: 0.43, ease: 'inout', pose: { rootY: -0.40, rootPitch: 0.20, torsoPitch: 0.68, torsoYaw: 0.56, rArmX: -0.24, rArmY: 0.68, rArmZ: -0.14, rForeX: -0.12, wpnX: 1.18, wpnZ: 0.68, lThighX: -1.00, lShinX: 1.42, rThighX: 0.84, rShinX: 1.12, twoHandGrip: 1.0 } },
+      { t: 0.58, ease: 'inout', pose: { rootY: -0.26, rootYaw: -0.58, torsoPitch: 0.48, torsoYaw: -0.96, rArmX: -0.48, rArmY: -1.08, rArmZ: -0.88, wpnX: 0.72, wpnZ: -1.22, lThighX: -0.86, lShinX: 1.20, rThighX: 0.74, rShinX: 0.90, twoHandGrip: 0.70 } },
+      // Strike 3 (t=0.72): Low spinning decapitation swipe right through crawler's neck!
+      { t: 0.72, ease: 'expo', pose: { rootY: -0.24, rootYaw: Math.PI * 1.18, torsoPitch: 0.50, torsoYaw: 1.24, rArmX: -0.56, rArmY: 1.44, rArmZ: 0.14, rForeX: -0.06, wpnX: 0.62, wpnZ: 1.54, lArmX: 0.84, lArmZ: 0.82, lThighX: -0.82, lShinX: 1.14, rThighX: 0.72, rShinX: 0.82, twoHandGrip: 0 } },
+      { t: 0.88, ease: 'back', pose: { rootY: -0.12, rootYaw: Math.PI * 2.0, torsoPitch: 0.22, torsoYaw: 0.42, rArmX: -0.68, rArmY: 0.82, rArmZ: -0.22, wpnX: 0.36, wpnZ: 0.94, lThighX: -0.54, lShinX: 0.78, rThighX: 0.48, rShinX: 0.54, twoHandGrip: 0 } },
+      { t: 1.00, ease: 'out', pose: POSES.idle },
+    ],
+
+    // OT #5 (Crawler): 双连低斩 · 断头处刑 — Low Cross Slash -> Backhand Tear -> High Two-Handed Execution Guillotine Slam!
+    otCrawlerGuillotine: [
+      { t: 0.00, pose: { rootY: -0.32, torsoPitch: 0.54, torsoYaw: -1.04, rArmX: -0.36, rArmY: -1.24, rArmZ: -0.96, rForeX: -0.45, wpnX: 0.68, wpnZ: -1.26, lThighX: -0.92, lShinX: 1.32, rThighX: 0.78, rShinX: 0.98, twoHandGrip: 0.75 } },
+      // Strike 1 (t=0.28): Low slicing cross-cleave right across crawler!
+      { t: 0.28, ease: 'expo', pose: { rootY: -0.34, torsoPitch: 0.58, torsoYaw: 1.18, rArmX: -0.52, rArmY: 1.38, rArmZ: 0.14, rForeX: -0.06, wpnX: 0.66, wpnZ: 1.48, lThighX: -0.94, lShinX: 1.32, rThighX: 0.82, rShinX: 0.92, twoHandGrip: 0.65 } },
+      // Strike 2 (t=0.47): Backhand reverse rip!
+      { t: 0.47, ease: 'expo', pose: { rootY: -0.28, torsoPitch: 0.48, torsoYaw: -1.16, rArmX: -0.56, rArmY: -1.38, rArmZ: -1.06, rForeX: -0.10, wpnX: 0.58, wpnZ: -1.46, lThighX: -0.84, lShinX: 1.18, rThighX: 0.74, rShinX: 0.88, twoHandGrip: 0.35 } },
+      // Dramatic high two-handed execution raise!
+      { t: 0.60, ease: 'inout', pose: { rootY: 0.04, torsoPitch: -0.28, torsoYaw: -0.18, headPitch: 0.18, rArmX: -2.96, rArmY: -0.10, rArmZ: -0.06, rForeX: -0.45, wpnX: -0.58, lThighX: -0.58, lShinX: 0.88, rThighX: 0.48, rShinX: 0.66, twoHandGrip: 1.0 } },
+      // Strike 3 (t=0.72): Merciless vertical guillotine cleave slamming through neck into stone!
+      { t: 0.72, ease: 'expo', pose: { rootY: -0.42, torsoPitch: 0.78, torsoYaw: 0.24, headPitch: -0.46, rArmX: -0.10, rArmY: 0.24, rArmZ: -0.06, rForeX: -0.04, wpnX: 1.24, wpnZ: 0.18, lThighX: -1.04, lShinX: 1.48, lFootX: -0.48, rThighX: 0.88, rShinX: 1.18, twoHandGrip: 1.0 } },
+      { t: 0.88, ease: 'back', pose: { rootY: -0.26, torsoPitch: 0.52, torsoYaw: 0.18, rArmX: -0.28, rArmY: 0.22, rForeX: -0.18, wpnX: 0.96, lThighX: -0.78, lShinX: 1.08, rThighX: 0.68, rShinX: 0.84, twoHandGrip: 0.75 } },
       { t: 1.00, ease: 'out', pose: POSES.idle },
     ],
   };

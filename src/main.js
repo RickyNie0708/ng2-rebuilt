@@ -454,7 +454,7 @@
         }
       }
 
-      // Dynamic Combat Zoom during OT / Izuna Drop / UT!
+      // Dynamic Combat Zoom & Dramatic Side-Profile Close-Up during OT / Izuna Drop / UT!
       let desiredDist = 6.9;
       let desiredFov = 54;
       let focusX = player.pos[0];
@@ -463,22 +463,56 @@
 
       if (player.cameraEvent) {
         const ev = player.cameraEvent;
-        desiredDist = 6.9 * (ev.zoom || 0.72);
-        desiredFov = ev.mode === 'ot' ? 46 : 58;
-        if (ev.targetPos) {
-          focusX = lerp(player.pos[0], ev.targetPos[0], 0.45);
-          focusZ = lerp(player.pos[2], ev.targetPos[2], 0.45);
+        if (ev.mode === 'ot') {
+          if (!this._inOtCam) {
+            this._inOtCam = true;
+            this._preOtPitch = this.pitch;
+          }
+          const p = ev.progress || 0;
+          // Zoom closer as execution reaches the lethal decapitation climax!
+          const climaxTighten = 1.0 - Math.sin(Math.min(1, p * 1.15) * Math.PI) * 0.14;
+          desiredDist = 6.9 * (ev.zoom || 0.40) * climaxTighten;
+          desiredFov = ev.fov || 38;
+          if (ev.otYaw !== undefined && ev.sideAngle !== undefined) {
+            const targetCamYaw = ev.otYaw + ev.sideAngle + p * (ev.sideAngle > 0 ? 0.46 : -0.46);
+            this.yaw = lerpAngle(this.yaw, targetCamYaw, Math.min(1, dt * 8.5));
+          }
+          if (ev.pitch !== undefined) {
+            this.pitch = damp(this.pitch, ev.pitch, 8.0, dt);
+          }
+          if (ev.targetPos) {
+            focusX = lerp(player.pos[0], ev.targetPos[0], 0.52);
+            focusZ = lerp(player.pos[2], ev.targetPos[2], 0.52);
+          }
+          focusY = (ev.focusY !== undefined ? ev.focusY : 1.16) + player.pos[1] * 0.35;
+        } else {
+          desiredDist = 6.9 * (ev.zoom || 0.72);
+          desiredFov = 58;
+          if (ev.targetPos) {
+            focusX = lerp(player.pos[0], ev.targetPos[0], 0.45);
+            focusZ = lerp(player.pos[2], ev.targetPos[2], 0.45);
+          }
         }
-      } else if (player.state === 'FLYING_SWALLOW') {
-        desiredFov = 60;
+      } else {
+        if (this._inOtCam) {
+          this._inOtCam = false;
+          this._restorePitchFrames = 26;
+        }
+        if (this._restorePitchFrames > 0) {
+          this._restorePitchFrames--;
+          this.pitch = damp(this.pitch, this._preOtPitch || 0.32, 6.5, dt);
+        }
+        if (player.state === 'FLYING_SWALLOW') {
+          desiredFov = 60;
+        }
       }
 
-      this.dist = damp(this.dist, desiredDist, 9.0, dt);
-      this.fov = damp(this.fov, desiredFov, 8.0, dt);
+      this.dist = damp(this.dist, desiredDist, player.cameraEvent && player.cameraEvent.mode === 'ot' ? 11.0 : 8.5, dt);
+      this.fov = damp(this.fov, desiredFov, 9.0, dt);
 
-      this.targetPos[0] = damp(this.targetPos[0], focusX, 14.0, dt);
-      this.targetPos[1] = damp(this.targetPos[1], focusY, 12.0, dt);
-      this.targetPos[2] = damp(this.targetPos[2], focusZ, 14.0, dt);
+      this.targetPos[0] = damp(this.targetPos[0], focusX, 16.0, dt);
+      this.targetPos[1] = damp(this.targetPos[1], focusY, 14.0, dt);
+      this.targetPos[2] = damp(this.targetPos[2], focusZ, 16.0, dt);
 
       const cp = Math.cos(this.pitch);
       const sp = Math.sin(this.pitch);

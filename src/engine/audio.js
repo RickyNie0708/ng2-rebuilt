@@ -271,46 +271,137 @@
       this.bakedBuffers.set('guard_clang', buildMetalClash(0.26, 1380, 1.05));
       this.bakedBuffers.set('counter', buildMetalClash(0.46, 1680, 1.85));
 
-      // 3. Visceral 3-Layer Katana Flesh-Cleave + Crisp Wet Arterial Blood-Splatter Spray!
+      // 3. Visceral Katana Flesh-Cleave + ULTRA-DISTINCT Wet Flesh-Tearing & Bone-Snapping Delimb!
       const buildFleshCut = (dur, isDelimb) =>
-        makeBuf(dur, (t, d, ch, st, idx) => {
+        makeBuf(dur, (t, d, ch, st) => {
           const wn = Math.random() * 2 - 1;
           const hp = wn - st.prev;
           const hp2 = hp - st.prev2;
           st.prev = wn;
           st.prev2 = hp;
 
-          // Layer A: Razor steel entry cut (0..18ms crisp *TCHK-SHING!*)
-          const razorCut = hp2 * Math.exp(-t * (isDelimb ? 75 : 135)) * (isDelimb ? 1.45 : 1.15);
-          const steelBite = Math.sin(2 * Math.PI * (3400 + ch * 160) * t) * Math.exp(-t * 95) * 0.34;
+          // Layer A: Razor steel entry cut (0..22ms crisp *TCHK-SHING!*)
+          const razorCut = hp2 * Math.exp(-t * (isDelimb ? 58 : 135)) * (isDelimb ? 1.65 : 1.15);
+          const steelBite = Math.sin(2 * Math.PI * (3350 + ch * 175) * t) * Math.exp(-t * (isDelimb ? 68 : 95)) * (isDelimb ? 0.45 : 0.34);
 
-          // Layer B: Tight punchy meat impact sub-thud (kinetic weight!)
-          const punchF = (isDelimb ? 185 : 165) * Math.exp(-t * 26) + 42;
-          const punch = Math.sin(2 * Math.PI * punchF * t) * Math.exp(-t * (isDelimb ? 13 : 24)) * (isDelimb ? 0.92 : 0.62);
+          // Layer B: Tight punchy kinetic meat thud
+          const punchF = (isDelimb ? 210 : 165) * Math.exp(-t * 22) + 38;
+          const punch = Math.sin(2 * Math.PI * punchF * t) * Math.exp(-t * (isDelimb ? 10.5 : 24)) * (isDelimb ? 1.05 : 0.62);
 
-          // Layer C: High-definition wet arterial blood-spray & splatter droplets (10ms..end)!
-          // Stochastic micro-droplet impulses + crisp wet arterial spray band (1.6kHz..5.8kHz)
-          if (t > 0.008 && Math.random() < (isDelimb ? 0.028 : 0.016)) {
-            st.dropEnv = Math.min(1.0, st.dropEnv + 0.55 + Math.random() * 0.45);
+          // Layer C: Wet arterial blood spray & splatter droplets
+          if (t > 0.008 && Math.random() < (isDelimb ? 0.045 : 0.016)) {
+            st.dropEnv = Math.min(1.0, st.dropEnv + 0.62 + Math.random() * 0.45);
           }
-          st.dropEnv *= 0.988;
+          st.dropEnv *= 0.986;
 
-          const sprayGate = Math.min(1, Math.max(0, (t - 0.006) / 0.010)) * Math.exp(-t * (isDelimb ? 6.5 : 14.0));
-          st.lp1 += 0.42 * (wn - st.lp1);   // ~3.5kHz high cutoff
-          st.lp2 += 0.14 * (st.lp1 - st.lp2); // ~1.2kHz low cutoff -> crisp mid-high liquid hiss!
-          const liquidBand = (st.lp1 - st.lp2) * (1.1 + st.dropEnv * 2.8);
-          const bloodSpray = liquidBand * sprayGate * (isDelimb ? 3.2 : 2.3);
+          const sprayGate = Math.min(1, Math.max(0, (t - 0.006) / 0.010)) * Math.exp(-t * (isDelimb ? 4.4 : 14.0));
+          st.lp1 += 0.44 * (wn - st.lp1);
+          st.lp2 += 0.13 * (st.lp1 - st.lp2);
+          const liquidBand = (st.lp1 - st.lp2) * (1.2 + st.dropEnv * 3.4);
+          const bloodSpray = liquidBand * sprayGate * (isDelimb ? 3.8 : 2.3);
 
-          // Bone-sever crisp double snap on Delimb!
-          const boneSnap = isDelimb
-            ? ((hp * Math.exp(-Math.abs(t - 0.011) * 420) + hp2 * Math.exp(-Math.abs(t - 0.026) * 380)) * 1.65)
-            : 0;
+          // Layer D (DELIMB ONLY!): Unmistakable Triple Bone-Snap Crack + Fibrous Wet Flesh-Tearing Rip (*KRACK-SHLLK-RRRRIP!*)
+          let goreTear = 0;
+          if (isDelimb) {
+            // Triple staggered bone-fracture cracks at 12ms, 34ms, 58ms (sharp woody/crunchy snaps!)
+            const b1 = Math.exp(-Math.abs(t - 0.012) * 340) * (hp * 2.4 + Math.sin(2 * Math.PI * (1280 + ch * 90) * t) * 0.85);
+            const b2 = Math.exp(-Math.abs(t - 0.034) * 310) * (hp2 * 2.6 + Math.sin(2 * Math.PI * (1740 - ch * 110) * t) * 0.92);
+            const b3 = Math.exp(-Math.abs(t - 0.058) * 260) * (hp * 2.1 + Math.sin(2 * Math.PI * (960 + ch * 70) * t) * 0.78);
+            const boneCrunch = (b1 + b2 + b3) * 1.18;
 
-          return Math.tanh((razorCut + steelBite + punch + bloodSpray + boneSnap) * 1.24);
+            // Thick fibrous wet flesh-ripping tear (20ms..320ms): jagged tendon modulation + wet squelch sweep!
+            const tearWin = Math.min(1, Math.max(0, (t - 0.018) / 0.022)) * Math.exp(-Math.max(0, t - 0.035) * 6.8);
+            const fiberMod = 0.55 + 0.45 * Math.sin(2 * Math.PI * (54 + 38 * Math.sin(t * 28)) * t);
+            const squelchF = 380 + 1350 * Math.exp(-Math.max(0, t - 0.02) * 9.5) + 260 * Math.sin(t * 145);
+            const aS = Math.min(0.92, (2 * Math.PI * squelchF) / sr);
+            st.lp3 += aS * (wn - st.lp3);
+            const ripTexture = (st.lp1 - st.lp3) * fiberMod * 4.2 + st.lp3 * Math.sin(2 * Math.PI * 195 * t) * 1.6;
+            const wetTear = ripTexture * tearWin;
+
+            goreTear = boneCrunch + wetTear;
+          }
+
+          return Math.tanh((razorCut + steelBite + punch + bloodSpray + goreTear) * (isDelimb ? 1.38 : 1.24));
         });
 
       this.bakedBuffers.set('hit_flesh', buildFleshCut(0.20, false));
-      this.bakedBuffers.set('delimb', buildFleshCut(0.38, true));
+      this.bakedBuffers.set('delimb', buildFleshCut(0.58, true));
+
+      // 3b. Dedicated Obliteration Technique (OT / 处决) Multi-Stage Cinematic SFX Buffers!
+      // (a) OT Activation: Chilling forged-blade draw ring + cinematic sub-bass focus drop + dash whip!
+      this.bakedBuffers.set('ot_start', makeBuf(0.38, (t, d, ch, st) => {
+        const wn = Math.random() * 2 - 1;
+        const hp = wn - st.prev; st.prev = wn;
+        const det = ch === 0 ? 1.0 : 1.006;
+        // Razor unsheathe steel shimmer (*SHIIING!*)
+        const shing = (
+          Math.sin(2 * Math.PI * 2460 * det * t) * 0.42 * Math.exp(-t * 9.0) +
+          Math.sin(2 * Math.PI * 4180 * det * t) * 0.34 * Math.exp(-t * 13.0) +
+          Math.sin(2 * Math.PI * 6320 * det * t) * 0.22 * Math.exp(-t * 18.0)
+        ) * Math.min(1, t / 0.014);
+        // Sub-bass execution lock-on drop
+        const subF = 118 * Math.exp(-t * 9.5) + 36;
+        const subDrop = Math.sin(2 * Math.PI * subF * t) * Math.exp(-t * 7.2) * 0.82;
+        // Dash air cut
+        st.lp1 += 0.26 * (wn - st.lp1);
+        const dash = (st.lp1 * 2.2 + hp * 0.75) * Math.exp(-t * 14.0);
+        return Math.tanh((shing + subDrop + dash) * 1.25);
+      }));
+
+      // (b) OT Intermediate Piercing / Impale / Rip Strike (*SCHLUK-CRUNCH!*)
+      this.bakedBuffers.set('ot_impale', makeBuf(0.42, (t, d, ch, st) => {
+        const wn = Math.random() * 2 - 1;
+        const hp = wn - st.prev;
+        const hp2 = hp - st.prev2;
+        st.prev = wn; st.prev2 = hp;
+        const stab = hp2 * Math.exp(-t * 68) * 1.7 + Math.sin(2 * Math.PI * (2950 + ch * 140) * t) * Math.exp(-t * 62) * 0.45;
+        const ribCrunch = Math.exp(-Math.abs(t - 0.020) * 280) * (hp * 2.5 + Math.sin(2 * Math.PI * 1120 * t) * 0.9);
+        const bodyPunch = Math.sin(2 * Math.PI * (195 * Math.exp(-t * 20) + 42) * t) * Math.exp(-t * 12) * 0.98;
+        const ripEnv = Math.min(1, Math.max(0, (t - 0.014) / 0.018)) * Math.exp(-t * 7.5);
+        st.lp1 += 0.40 * (wn - st.lp1);
+        st.lp2 += 0.12 * (st.lp1 - st.lp2);
+        const wetMeat = (st.lp1 - st.lp2) * (1.8 + 1.4 * Math.sin(t * 240)) * ripEnv * 2.8;
+        return Math.tanh((stab + ribCrunch + bodyPunch + wetMeat) * 1.32);
+      }));
+
+      // (c) OT Lethal Finisher / Decapitation (*SHWIIING + HEAVY SPINAL SEVER + ARTERIAL FOUNTAIN + SUB BOOM!*)
+      this.bakedBuffers.set('ot_execute', makeBuf(0.80, (t, d, ch, st) => {
+        const wn = Math.random() * 2 - 1;
+        const hp = wn - st.prev;
+        const hp2 = hp - st.prev2;
+        st.prev = wn; st.prev2 = hp;
+        const det = ch === 0 ? 1.0 : 1.005;
+
+        // Supersonic Dragon Sword flash-cut + ringing forged steel harmonic
+        const bladeFlash = hp2 * Math.exp(-t * 48) * 1.85;
+        const bladeRing = (
+          Math.sin(2 * Math.PI * 1840 * det * t) * 0.36 * Math.exp(-t * 6.5) +
+          Math.sin(2 * Math.PI * 3690 * det * t) * 0.28 * Math.exp(-t * 9.5) +
+          Math.sin(2 * Math.PI * 5780 * det * t) * 0.18 * Math.exp(-t * 14.0)
+        );
+
+        // Brutal spinal-bone & flesh sever crunch (16ms & 44ms)
+        const c1 = Math.exp(-Math.abs(t - 0.016) * 260) * (hp * 2.6 + Math.sin(2 * Math.PI * 1420 * t) * 1.0);
+        const c2 = Math.exp(-Math.abs(t - 0.044) * 220) * (hp2 * 2.8 + Math.sin(2 * Math.PI * 980 * t) * 0.95);
+        const tearEnv = Math.min(1, Math.max(0, (t - 0.020) / 0.024)) * Math.exp(-Math.max(0, t - 0.04) * 4.8);
+        st.lp1 += 0.42 * (wn - st.lp1);
+        st.lp2 += 0.11 * (st.lp1 - st.lp2);
+        const fleshRip = (st.lp1 - st.lp2) * (1.8 + 1.5 * Math.sin(t * 190)) * tearEnv * 3.1;
+
+        // Massive cinematic sub-bass execution drop (chest punch!)
+        const subF = 142 * Math.exp(-t * 11.5) + 32;
+        const subBoom = Math.sin(2 * Math.PI * subF * t) * Math.exp(-t * 4.5) * 1.15;
+
+        // Pressurized arterial blood geyser spray tail (40ms..780ms)
+        if (t > 0.035 && Math.random() < 0.05) {
+          st.dropEnv = Math.min(1.0, st.dropEnv + 0.65);
+        }
+        st.dropEnv *= 0.985;
+        const gushEnv = Math.min(1, Math.max(0, (t - 0.035) / 0.03)) * Math.exp(-t * 3.2);
+        const gush = (st.lp1 - st.lp2) * (1.0 + st.dropEnv * 3.2) * gushEnv * 2.4;
+
+        return Math.tanh((bladeFlash + bladeRing + c1 + c2 + fleshRip + subBoom + gush) * 1.35);
+      }));
 
       // 4. Deep Earth / Seismic Slam & Fire-Powder Detonation
       const buildEarthImpact = (dur, isBlast) =>
@@ -630,12 +721,27 @@
     }
 
     playDelimb() {
-      this._playSlot('delimb', 1.02, 0.94 + Math.random() * 0.12, 0.24);
+      const rate = 0.92 + Math.random() * 0.14;
+      this._playSlot('delimb', 1.24, rate, 0.28);
+      // Subtle stereo-delayed secondary rip echo for unmistakable visceral flesh-tearing punch!
+      this._playSlot('delimb', 0.52, rate * 0.82, 0.22, 0.032);
+    }
+
+    playOTStart() {
+      this._playSlot('ot_start', 1.08, 0.96 + Math.random() * 0.08, 0.36);
+      this._playRyuShout(false, 0.86, true);
+    }
+
+    playOTStrike(isRip = false) {
+      const jit = 0.94 + Math.random() * 0.12;
+      this._playSlot('slash_heavy', 0.72, (isRip ? 0.88 : 1.12) * jit, 0.20);
+      this._playSlot(isRip ? 'delimb' : 'ot_impale', 1.12, jit, 0.26, 0.018);
     }
 
     playOTExecute() {
-      this._playSlot('ot_execute', 1.05, 1.0, 0.34);
-      this._playRyuShout(true, 0.96, true);
+      this._playSlot('ot_execute', 1.22, 0.98 + Math.random() * 0.06, 0.42);
+      this._playSlot('delimb', 0.78, 0.86, 0.24, 0.025);
+      this._playRyuShout(true, 1.0, true);
     }
 
     playFlyingSwallow() {

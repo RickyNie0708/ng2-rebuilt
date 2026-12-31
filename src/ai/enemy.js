@@ -235,6 +235,12 @@
       this._enter('OT_VICTIM');
       this._facePos(player.pos, 1.0);
       this.vel[0] = 0; this.vel[1] = 0; this.vel[2] = 0;
+      this.otReactionPose = this.isCrawler() ? 'crawlBase' : 'otStagger';
+    }
+
+    setOTReaction(poseName, hitFlashVal = 0.85) {
+      this.otReactionPose = poseName;
+      if (hitFlashVal > 0) this.hitFlash = Math.max(this.hitFlash, hitFlashVal);
     }
 
     finishOTKill(player, vfx, sound) {
@@ -557,7 +563,13 @@
         } else if (this.state === 'OT_VICTIM' && player.state !== 'OT' && this.stateFrame > 4) {
           this._enter(this.isDelimbed() ? 'DELIMB_CHASE' : 'STALK');
         } else {
-          this.rig.blendToward(this.state === 'IZUNA_VICTIM' ? POSES.airJuggled : POSES.hurt, 0.45);
+          let lockedPose = POSES.hurt;
+          if (this.state === 'IZUNA_VICTIM') {
+            lockedPose = POSES.airJuggled;
+          } else if (this.state === 'OT_VICTIM') {
+            lockedPose = POSES[this.otReactionPose] || (this.isCrawler() ? POSES.otCrawlerPinned : POSES.otStagger);
+          }
+          this.rig.blendToward(lockedPose, 0.50);
           return;
         }
       }
