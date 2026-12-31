@@ -752,7 +752,7 @@
         director.mode === 'WAVE'
           ? `第 ${director.wave} 波 · ${diffLabel}`
           : director.mode === 'TRAINING'
-            ? `🎯 训练模式 (打木桩 · 敌人不攻击)`
+            ? `🎯 训练模式 (敌人不攻击)`
             : `自由演武沙盒 · ${diffLabel}`;
 
       const trainTip = document.getElementById('training-badge');

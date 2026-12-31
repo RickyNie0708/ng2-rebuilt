@@ -1,6 +1,6 @@
 {
-  "name": "忍者龙剑传 2 · 演武复刻",
-  "short_name": "忍龙2 演武",
+  "name": "龙之忍者",
+  "short_name": "龙之忍者",
   "description": "原生 3D WebGL2 忍者龙剑传 2 战斗系统复刻（真·龙剑 Lv.4 + 黑蜘蛛 AI + 手机多点触控 + 离线可玩）",
   "id": "./index.html",
   "start_url": "./index.html",

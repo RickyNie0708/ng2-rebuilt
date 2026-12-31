@@ -4,7 +4,7 @@
  * and synthesizes HTTP 206 Partial Content responses for Range audio requests
  * so iOS Safari & Android Chrome play BGM seamlessly even in Airplane Mode!
  */
-const CACHE_NAME = 'ng2-rebuilt-offline-v7';
+const CACHE_NAME = 'ng2-rebuilt-offline-v8';
 
 const PRECACHE_ASSETS = [
   './',
