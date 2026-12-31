@@ -502,16 +502,16 @@
       this.otCount++;
 
       // Pick from 5 distinct extended OT choreographies (3 standing + 2 crawler), cycling smoothly!
-      // Snappy NG2 pacing: 88f-98f anim (+ hitstop = ~1.80s-1.97s real-time invincible breather!)
+      // Original crisp NG2 speed: 64f-74f!
       const isCrawler = target.isCrawler();
       const STAND_OTS = [
-        { id: 'otNeckRend',        dur: 90, title: '灭却 · 龙牙穿心断首!!', sub: '穿心连斩 · 全程无敌处决' },
-        { id: 'otFlashBisect',     dur: 94, title: '灭却 · 居合瞬闪两断!!', sub: '穿身居合 · 背后贯脊斩首' },
-        { id: 'otVaultGuillotine', dur: 98, title: '灭却 · 飞跃旋身斩首!!', sub: '腾空越顶 · 旋身绝命处决' },
+        { id: 'otNeckRend',        dur: 66, title: '灭却 · 龙牙穿心断首!!', sub: '穿心连斩 · 全程无敌处决' },
+        { id: 'otFlashBisect',     dur: 70, title: '灭却 · 居合瞬闪两断!!', sub: '穿身居合 · 背后贯脊斩首' },
+        { id: 'otVaultGuillotine', dur: 74, title: '灭却 · 飞跃旋身斩首!!', sub: '腾空越顶 · 旋身绝命处决' },
       ];
       const CRAWL_OTS = [
-        { id: 'otCrawlerImpale',     dur: 92, title: '灭却 · 飞身贯心拔刀斩!!', sub: '凌空贯心 · 扭刃断颈处决' },
-        { id: 'otCrawlerGuillotine', dur: 88, title: '灭却 · 双斩断头处刑!!',   sub: '低身连斩 · 凌厉断首处决' },
+        { id: 'otCrawlerImpale',     dur: 68, title: '灭却 · 飞身贯心拔刀斩!!', sub: '凌空贯心 · 扭刃断颈处决' },
+        { id: 'otCrawlerGuillotine', dur: 64, title: '灭却 · 双斩断头处刑!!',   sub: '低身连斩 · 凌厉断首处决' },
       ];
       const chosen = isCrawler
         ? CRAWL_OTS[(this._otCrawlCycle++) % CRAWL_OTS.length]
@@ -2147,7 +2147,7 @@
     _stepOT(dt, vfx, sound) {
       const f = this.stateFrame;
       const t = this.actionTarget;
-      const dur = this._otDuration || 122;
+      const dur = this._otDuration || 66;
       const style = this._otStyle || 'otNeckRend';
       if (!t || (!t.alive && !this._otKillDone)) {
         this.pos[1] = 0;
@@ -2209,75 +2209,73 @@
         this.shakeRequest = { intensity: 0.82, duration: 0.34 };
       };
 
-      // ==================== CHOREOGRAPHY 1: 龙牙穿心断首 (90f ~1.85s w/ hitstop) ====================
+      // ==================== CHOREOGRAPHY 1: 龙牙穿心断首 (66f) ====================
       if (style === 'otNeckRend') {
-        if (f <= 14) {
-          alignRyu(0.92, 0, false, 0.38);
-          if (f === 5 || f === 10) vfx.spawnGhost(this.rig.captureGhost(), TRAIL_OT, 0.24);
-        } else if (f <= 34) {
-          alignRyu(0.74, 0, false, 0.46); // Deep blade-in-chest thrust spacing!
-          if (f === 22) {
+        if (f <= 11) {
+          alignRyu(0.92, 0, false, 0.42);
+          if (f === 4 || f === 8) vfx.spawnGhost(this.rig.captureGhost(), TRAIL_OT, 0.24);
+        } else if (f <= 24) {
+          alignRyu(0.74, 0, false, 0.48); // Deep blade-in-chest thrust spacing!
+          if (f === 16) {
             sound.playOTStrike(false);
             if (t.alive) { t.setOTReaction('otImpaled', 1.0); t.pos[0] += fx * 0.14; t.pos[2] += fz * 0.14; }
-            this.queueRumble(0.74, 0.86, 130);
+            this.queueRumble(0.74, 0.86, 125);
             vfx.spawnSparks([ax, 1.15, az], 12, [1.0, 0.85, 0.55]);
             vfx.spawnBloodBurst([ax, 1.12, az], [fx, 0.45, fz], 32, true);
             vfx.spawnArterialJet([ax, 1.12, az], [fx * 1.1, 0.65, fz * 1.1], 1.75);
             this.splatterBlood(0.32);
-            this.hitstopRequest = 6;
+            this.hitstopRequest = 5;
             this.shakeRequest = { intensity: 0.28, duration: 0.15 };
           }
-        } else if (f <= 55) {
-          alignRyu(0.78, 0, false, 0.44);
-          if (t.alive && f >= 43 && f <= 52) t.pos[1] = Math.sin(((f - 43) / 9) * Math.PI) * 0.25;
-          if (f === 45) {
+        } else if (f <= 40) {
+          alignRyu(0.78, 0, false, 0.45);
+          if (t.alive && f >= 30 && f <= 38) t.pos[1] = Math.sin(((f - 30) / 8) * Math.PI) * 0.24;
+          if (f === 32) {
             sound.playOTStrike(true);
             if (t.alive) t.setOTReaction('otStagger', 1.0);
-            this.queueRumble(0.82, 0.90, 145);
-            vfx.spawnSlashArc([ax, 1.18, az], this.yaw, 1.15, 2.35, 190, TRAIL_OT, 0.25, 0.78, -95);
+            this.queueRumble(0.82, 0.90, 140);
+            vfx.spawnSlashArc([ax, 1.18, az], this.yaw, 1.15, 2.35, 190, TRAIL_OT, 0.24, 0.78, -95);
             vfx.spawnBloodBurst([ax, 1.20, az], [fx * 0.5, 1.1, fz * 0.5], 38, true);
             vfx.spawnArterialJet([ax, 1.22, az], [fx * 0.4, 1.4, fz * 0.4], 1.9);
             this.splatterBlood(0.38);
-            this.hitstopRequest = 6;
-            this.shakeRequest = { intensity: 0.34, duration: 0.17 };
+            this.hitstopRequest = 5;
+            this.shakeRequest = { intensity: 0.34, duration: 0.16 };
           }
-        } else if (f <= 77) {
-          alignRyu(0.84, 0, false, 0.44);
+        } else if (f <= 56) {
+          alignRyu(0.84, 0, false, 0.45);
           if (t.alive) t.pos[1] = 0;
-          if (f === 62) vfx.spawnGhost(this.rig.captureGhost(), TRAIL_OT, 0.22);
-          if (f === 67) {
+          if (f === 45) vfx.spawnGhost(this.rig.captureGhost(), TRAIL_OT, 0.22);
+          if (f === 48) {
             emitKillFinisher(0.08, 1.42, 320, 3.6); // Razor-horizontal neck decapitation!
           }
         } else {
-          // Crisp chiburi (振血收刀) breathing window
-          alignRyu(0.96, 0, false, 0.22);
-          if (f === 80) sound.playSlash(false, 1.32);
+          alignRyu(0.95, 0, false, 0.25);
         }
       }
-      // ==================== CHOREOGRAPHY 2: 居合瞬闪两断 (94f ~1.92s w/ hitstop) ====================
+      // ==================== CHOREOGRAPHY 2: 居合瞬闪两断 (70f) ====================
       else if (style === 'otFlashBisect') {
-        if (f <= 16) {
-          alignRyu(1.18, 0, false, 0.38);
-        } else if (f <= 31) {
+        if (f <= 13) {
+          alignRyu(1.18, 0, false, 0.40);
+        } else if (f <= 25) {
           // Supersonic pass-through slash straight across victim (+1.18m -> -1.24m behind!)
-          const u = clamp((f - 16) / 14, 0, 1);
+          const u = clamp((f - 13) / 10, 0, 1);
           const sd = lerp(1.18, -1.24, u);
-          alignRyu(sd, 0, false, 0.84);
-          if (f === 20 || f === 24 || f === 28) vfx.spawnGhost(this.rig.captureGhost(), [1.0, 0.22, 0.26], 0.26);
-          if (f === 25) {
+          alignRyu(sd, 0, false, 0.85);
+          if (f === 16 || f === 19 || f === 22) vfx.spawnGhost(this.rig.captureGhost(), [1.0, 0.22, 0.26], 0.28);
+          if (f === 18) {
             sound.playOTStrike(false);
             if (t.alive) t.setOTReaction('otStagger', 1.0);
             this.queueRumble(0.76, 0.88, 130);
             vfx.spawnSlashArc([ax, 1.05, az], baseYaw, 0.18, 2.75, 220, [1.0, 0.30, 0.22], 0.26, 0.85, -110);
             vfx.spawnBloodBurst([ax, 1.08, az], [fx, 0.55, fz], 36, true);
             this.splatterBlood(0.30);
-            this.hitstopRequest = 6;
+            this.hitstopRequest = 5;
             this.shakeRequest = { intensity: 0.30, duration: 0.15 };
           }
-        } else if (f <= 62) {
-          // 180° cold pivot behind victim & lunge to -0.78m for ruthless back-spine impale!
-          alignRyu(-0.78, 0, true, 0.40);
-          if (f === 54) {
+        } else if (f <= 46) {
+          // 180° pivot behind victim & lunge to -0.78m for ruthless back-spine impale!
+          alignRyu(-0.78, 0, true, 0.42);
+          if (f === 40) {
             sound.playOTStrike(true);
             if (t.alive) { t.setOTReaction('otImpaled', 1.0); t.pos[0] -= fx * 0.12; t.pos[2] -= fz * 0.12; }
             this.queueRumble(0.84, 0.92, 145);
@@ -2286,76 +2284,74 @@
             vfx.spawnArterialJet([ax, 1.14, az], [-fx * 1.15, 0.72, -fz * 1.15], 1.85);
             this.splatterBlood(0.36);
             this.hitstopRequest = 6;
-            this.shakeRequest = { intensity: 0.36, duration: 0.17 };
+            this.shakeRequest = { intensity: 0.36, duration: 0.16 };
           }
-        } else if (f <= 80) {
-          alignRyu(-0.84, 0, true, 0.44);
-          if (f === 71) {
+        } else if (f <= 58) {
+          alignRyu(-0.84, 0, true, 0.45);
+          if (f === 52) {
             emitKillFinisher(1.42, 1.24, 240, 3.8); // Vertical overhead bisection cleave!
           }
         } else {
-          alignRyu(-0.98, 0, true, 0.22);
-          if (f === 84) sound.playSlash(false, 1.32);
+          alignRyu(-0.96, 0, true, 0.22);
         }
       }
-      // ==================== CHOREOGRAPHY 3: 飞跃旋身斩首 (98f ~1.97s w/ hitstop) ====================
+      // ==================== CHOREOGRAPHY 3: 飞跃旋身斩首 (74f) ====================
       else if (style === 'otVaultGuillotine') {
-        if (f <= 26) {
-          alignRyu(0.82, 0, false, 0.44);
-          if (f === 22) {
+        if (f <= 20) {
+          alignRyu(0.82, 0, false, 0.46);
+          if (f === 16) {
             sound.playOTStrike(false);
             if (t.alive) t.setOTReaction('otStagger', 1.0);
-            this.queueRumble(0.70, 0.82, 115);
-            vfx.spawnSlashArc([ax, 1.12, az], baseYaw, 1.18, 2.30, 195, TRAIL_OT, 0.23, 0.74, -95);
+            this.queueRumble(0.70, 0.82, 110);
+            vfx.spawnSlashArc([ax, 1.12, az], baseYaw, 1.18, 2.30, 195, TRAIL_OT, 0.22, 0.74, -95);
             vfx.spawnBloodBurst([ax, 1.12, az], [fx * 0.6, 1.0, fz * 0.6], 34, true);
             this.splatterBlood(0.28);
-            this.hitstopRequest = 5;
+            this.hitstopRequest = 4;
             this.shakeRequest = { intensity: 0.26, duration: 0.13 };
           }
-        } else if (f <= 53) {
+        } else if (f <= 40) {
           // Acrobatic vault leap HIGH over the enemy's head (+0.82m -> -0.84m behind)!
-          const u = clamp((f - 26) / 27, 0, 1);
+          const u = clamp((f - 20) / 20, 0, 1);
           const sd = lerp(0.82, -0.84, u);
-          const arcY = Math.sin(u * Math.PI) * 1.84;
-          alignRyu(sd, arcY, u > 0.55, 0.76);
-          if (f % 5 === 0) vfx.spawnGhost(this.rig.captureGhost(), [0.95, 0.24, 0.34], 0.25);
-          if (f === 28) sound.playJump(true);
-        } else if (f <= 67) {
-          alignRyu(-0.80, 0, true, 0.52);
-          if (f === 59) {
+          const arcY = Math.sin(u * Math.PI) * 1.82;
+          alignRyu(sd, arcY, u > 0.55, 0.78);
+          if (f % 4 === 0) vfx.spawnGhost(this.rig.captureGhost(), [0.95, 0.24, 0.34], 0.26);
+          if (f === 22) sound.playJump(true);
+        } else if (f <= 50) {
+          alignRyu(-0.80, 0, true, 0.55);
+          if (f === 44) {
             sound.playOTStrike(true);
             if (t.alive) t.setOTReaction('otImpaled', 1.0);
             this.rig.triggerLandingSquash(0.24);
             this.queueRumble(0.85, 0.90, 145);
             vfx.spawnDust([ax, 0, az], 12, 1.5);
-            vfx.spawnSlashArc([ax, 1.18, az], baseYaw + Math.PI, 1.38, 2.40, 190, TRAIL_OT, 0.25, 0.80, -90);
+            vfx.spawnSlashArc([ax, 1.18, az], baseYaw + Math.PI, 1.38, 2.40, 190, TRAIL_OT, 0.24, 0.80, -90);
             vfx.spawnBloodBurst([ax, 1.24, az], [-fx * 0.6, 0.75, -fz * 0.6], 40, true);
             this.splatterBlood(0.36);
-            this.hitstopRequest = 6;
-            this.shakeRequest = { intensity: 0.34, duration: 0.17 };
+            this.hitstopRequest = 5;
+            this.shakeRequest = { intensity: 0.34, duration: 0.16 };
           }
-        } else if (f <= 84) {
-          alignRyu(-0.82, 0, true, 0.44);
-          if (f === 75) {
+        } else if (f <= 62) {
+          alignRyu(-0.82, 0, true, 0.45);
+          if (f === 56) {
             emitKillFinisher(-0.14, 1.40, 330, 3.8); // Reverse spin decapitation!
           }
         } else {
-          alignRyu(-0.98, 0, true, 0.22);
-          if (f === 88) sound.playSlash(false, 1.32);
+          alignRyu(-0.96, 0, true, 0.22);
         }
       }
-      // ==================== CHOREOGRAPHY 4: 飞身贯心拔刀斩 (Crawler, 92f ~1.87s w/ hitstop) ====================
+      // ==================== CHOREOGRAPHY 4: 飞身贯心拔刀斩 (Crawler, 68f) ====================
       else if (style === 'otCrawlerImpale') {
-        if (f <= 21) {
+        if (f <= 16) {
           // High leap landing tight over crawler (+1.35m -> +0.58m!)
-          const u = clamp(f / 21, 0, 1);
+          const u = clamp(f / 16, 0, 1);
           const sd = lerp(1.35, 0.58, u);
-          const arcY = Math.sin(u * Math.PI) * 1.46;
-          alignRyu(sd, arcY, false, 0.70);
-          if (f === 7 || f === 14) vfx.spawnGhost(this.rig.captureGhost(), TRAIL_OT, 0.25);
-        } else if (f <= 50) {
-          alignRyu(0.58, 0, false, 0.56);
-          if (f === 25) {
+          const arcY = Math.sin(u * Math.PI) * 1.45;
+          alignRyu(sd, arcY, false, 0.72);
+          if (f === 5 || f === 10) vfx.spawnGhost(this.rig.captureGhost(), TRAIL_OT, 0.24);
+        } else if (f <= 36) {
+          alignRyu(0.58, 0, false, 0.60);
+          if (f === 18) {
             sound.playOTStrike(false);
             if (t.alive) t.setOTReaction('otCrawlerPinned', 1.0);
             this.rig.triggerLandingSquash(0.28);
@@ -2366,65 +2362,63 @@
             vfx.spawnArterialJet([ax, 0.38, az], [0, 1.6, 0], 1.9);
             this.splatterBlood(0.36);
             this.hitstopRequest = 6;
-            this.shakeRequest = { intensity: 0.36, duration: 0.17 };
+            this.shakeRequest = { intensity: 0.36, duration: 0.16 };
           }
-          if (f === 40) {
+          if (f === 29) {
             // Brutal blade twist while impaled!
             sound.playOTStrike(true);
             if (t.alive) t.setOTReaction('otCrawlerPinned', 1.0);
             this.queueRumble(0.76, 0.88, 125);
             vfx.spawnBloodBurst([ax, 0.42, az], [fx * 0.5, 1.2, fz * 0.5], 34, true);
             this.splatterBlood(0.30);
-            this.hitstopRequest = 5;
+            this.hitstopRequest = 4;
             this.shakeRequest = { intensity: 0.28, duration: 0.13 };
           }
-        } else if (f <= 78) {
-          alignRyu(0.76, 0, false, 0.40);
-          if (f === 66) {
+        } else if (f <= 54) {
+          alignRyu(0.76, 0, false, 0.42);
+          if (f === 48) {
             emitKillFinisher(0.16, 0.58, 320, 3.6); // Low spinning decapitation!
           }
         } else {
-          alignRyu(0.94, 0, false, 0.22);
-          if (f === 82) sound.playSlash(false, 1.32);
+          alignRyu(0.92, 0, false, 0.22);
         }
       }
-      // ==================== CHOREOGRAPHY 5: 双斩断头处刑 (Crawler, 88f ~1.80s w/ hitstop) ====================
+      // ==================== CHOREOGRAPHY 5: 双斩断头处刑 (Crawler, 64f) ====================
       else {
-        if (f <= 16) {
-          alignRyu(0.70, 0, false, 0.44);
-          if (f === 5 || f === 11) vfx.spawnGhost(this.rig.captureGhost(), TRAIL_OT, 0.23);
-        } else if (f <= 48) {
-          alignRyu(0.66, 0, false, 0.48);
-          if (f === 25) {
+        if (f <= 12) {
+          alignRyu(0.70, 0, false, 0.46);
+          if (f === 4 || f === 8) vfx.spawnGhost(this.rig.captureGhost(), TRAIL_OT, 0.22);
+        } else if (f <= 34) {
+          alignRyu(0.66, 0, false, 0.50);
+          if (f === 18) {
             sound.playOTStrike(false);
             if (t.alive) t.setOTReaction('otCrawlerPinned', 1.0);
             this.queueRumble(0.74, 0.84, 120);
-            vfx.spawnSlashArc([ax, 0.52, az], baseYaw, 0.30, 2.35, 210, TRAIL_OT, 0.23, 0.72, -105);
+            vfx.spawnSlashArc([ax, 0.52, az], baseYaw, 0.30, 2.35, 210, TRAIL_OT, 0.22, 0.72, -105);
             vfx.spawnBloodBurst([ax, 0.48, az], [fx, 0.8, fz], 34, true);
             this.splatterBlood(0.30);
             this.hitstopRequest = 5;
             this.shakeRequest = { intensity: 0.28, duration: 0.13 };
           }
-          if (f === 41) {
+          if (f === 30) {
             sound.playOTStrike(true);
             if (t.alive) t.setOTReaction('otCrawlerPinned', 1.0);
             this.queueRumble(0.80, 0.88, 130);
-            vfx.spawnSlashArc([ax, 0.56, az], baseYaw, -0.35, 2.40, 215, TRAIL_OT, 0.23, 0.74, -105);
+            vfx.spawnSlashArc([ax, 0.56, az], baseYaw, -0.35, 2.40, 215, TRAIL_OT, 0.22, 0.74, -105);
             vfx.spawnBloodBurst([ax, 0.52, az], [-fx * 0.4, 1.0, -fz * 0.4], 38, true);
             this.splatterBlood(0.34);
-            this.hitstopRequest = 6;
-            this.shakeRequest = { intensity: 0.32, duration: 0.15 };
+            this.hitstopRequest = 5;
+            this.shakeRequest = { intensity: 0.32, duration: 0.14 };
           }
-        } else if (f <= 75) {
-          alignRyu(0.62, 0, false, 0.48);
-          if (f === 63) {
+        } else if (f <= 52) {
+          alignRyu(0.62, 0, false, 0.50);
+          if (f === 45) {
             // Vertical guillotine execution slam into the stone floor!
             vfx.spawnDust([ax, 0, az], 22, 2.4);
             emitKillFinisher(1.48, 0.62, 210, 3.8);
           }
         } else {
-          alignRyu(0.86, 0, false, 0.22);
-          if (f === 79) sound.playSlash(false, 1.32);
+          alignRyu(0.82, 0, false, 0.24);
         }
       }
 
@@ -2807,10 +2801,10 @@
         case 'OT':
           {
             const otStyle = this._otStyle || 'otNeckRend';
-            const otDur = this._otDuration || 90;
+            const otDur = this._otDuration || 66;
             targetPose = getAttackPose(otStyle, clamp(this.stateFrame / otDur, 0, 1));
             blend = 0.82;
-            emitTrail = this.stateFrame >= 10 && this.stateFrame <= Math.floor(otDur * 0.82);
+            emitTrail = this.stateFrame >= 10 && this.stateFrame <= otDur - 8;
             trailCol = TRAIL_OT;
           }
           break;
