@@ -75,6 +75,10 @@
       this.justLandedFrames = 0;
       this.preLandHeavyBuffer = 0;
       this.flyingSwallowChain = 0;
+      this._fsHitEnemy = false;
+      this._fsCanChain = false;
+      this._fsMustLand = false;
+      this._fsBounceFrame = 0;
       this.airAttacksUsed = 0;
       this.hasUsedWindPath = false;
       this.hitFlash = 0;
@@ -168,6 +172,11 @@
       this.counterWindow = 0;
       this._parryCooldown = 0;
       this._lastGuardAttacker = null;
+      this.flyingSwallowChain = 0;
+      this._fsHitEnemy = false;
+      this._fsCanChain = false;
+      this._fsMustLand = false;
+      this._fsBounceFrame = 0;
       this.grabber = null;
       this.grabImmunityFrames = 0;
       this.grabDrainTimer = 0;
@@ -565,7 +574,15 @@
       };
     }
 
+    _canStartFlyingSwallow() {
+      if (this._fsMustLand || this.flyingSwallowChain >= 3) return false;
+      if (this.flyingSwallowChain === 0) return true;
+      // 2nd & 3rd Flying Swallow REQUIRE hitting an enemy and vault-bouncing first!
+      return this._fsCanChain;
+    }
+
     _startFlyingSwallow(enemies, moveDir, sound, vfx) {
+      if (!this._canStartFlyingSwallow()) return;
       // Directional Flying Swallow: follows player's Left Stick direction (`moveDir`),
       // soft-homing ONLY onto an enemy within a tight ~55° cone of that stick direction!
       let tgt = null;
@@ -592,27 +609,42 @@
 
       this._enterState('FLYING_SWALLOW');
       this.flyingSwallowChain++;
+      this._fsHitEnemy = false;
+      this._fsCanChain = false;
+      this._fsBounceFrame = 0;
+      // 3rd Flying Swallow is ALWAYS the final dive — MUST land on the floor afterward!
+      if (this.flyingSwallowChain >= 3) {
+        this._fsMustLand = true;
+      }
       this.hitEnemiesThisSwing.clear();
+
+      // Authentic NG2 Diagonal Downward Dive-Dash toward target/floor!
       if (tgt) {
         this._faceTarget(tgt, 1.0);
         const dx = tgt.pos[0] - this.pos[0];
-        const dy = (tgt.pos[1] + 0.9) - this.pos[1];
         const dz = tgt.pos[2] - this.pos[2];
-        const l = Math.hypot(dx, dy, dz) || 1;
-        this.vel[0] = (dx / l) * 23.0;
-        this.vel[1] = clamp((dy / l) * 14.0, -3.5, 4.2);
-        this.vel[2] = (dz / l) * 23.0;
+        const dHoriz = Math.hypot(dx, dz) || 1;
+        const speedH = 22.5;
+        const tReach = clamp(dHoriz / speedH, 0.08, 0.34);
+        const aimY = tgt.pos[1] + (tgt.isCrawler() ? 0.30 : 0.62);
+        const rawVy = (aimY - this.pos[1]) / tReach + 0.5 * (GRAVITY * 0.55) * tReach;
+        this.vel[0] = (dx / dHoriz) * speedH;
+        this.vel[2] = (dz / dHoriz) * speedH;
+        this.vel[1] = tgt.pos[1] > this.pos[1] + 0.4 ? clamp(rawVy, -4.5, 3.2) : clamp(rawVy, -11.5, -2.4);
       } else {
         if (moveDir) this.yaw = Math.atan2(moveDir[0], moveDir[2]);
-        this.vel[0] = Math.sin(this.yaw) * 22.0;
-        this.vel[1] = 0.8;
-        this.vel[2] = Math.cos(this.yaw) * 22.0;
+        this.vel[0] = Math.sin(this.yaw) * 21.5;
+        this.vel[2] = Math.cos(this.yaw) * 21.5;
+        // Diagonal downward dive directly toward the floor!
+        this.vel[1] = -clamp(this.pos[1] * 3.0 + 2.2, 4.2, 9.5);
       }
       this.invincibleFrames = 8;
       sound.playFlyingSwallow();
       this.showTech(
-        this.flyingSwallowChain > 1 ? `连环飞燕 ×${this.flyingSwallowChain}` : '飞燕 Flying Swallow!',
-        '高速空中贯通斩',
+        this.flyingSwallowChain >= 3
+          ? '连环飞燕 ×3 (终结落地!)'
+          : (this.flyingSwallowChain > 1 ? `连环飞燕 ×${this.flyingSwallowChain}` : '飞燕 Flying Swallow!'),
+        this.flyingSwallowChain >= 3 ? '三连终结 · 必落地收招' : '斜下贯通斩 · 砍中敌人弹起方可连击',
         '#5ce1ff'
       );
       this.queueRumble(0.32, 0.58, 80);
@@ -1244,13 +1276,13 @@
                 if (gt) {
                   this._startGuillotineThrow(gt, moveDir, sound, vfx);
                   break;
-                } else if (this.flyingSwallowChain < 3) {
+                } else if (this._canStartFlyingSwallow()) {
                   this._startFlyingSwallow(enemies, moveDir, sound, vfx);
                   break;
                 }
               }
               if (input.consume('heavy')) {
-                if (moveDir && input.moveMag > 0.25 && this.flyingSwallowChain < 3) {
+                if (moveDir && input.moveMag > 0.25 && this._canStartFlyingSwallow()) {
                   this._startFlyingSwallow(enemies, moveDir, sound, vfx);
                 } else if (this.pos[1] <= 2.6 && this.vel[1] <= 3.2) {
                   this.olutBufferFrames = 22;
@@ -1309,8 +1341,9 @@
 
       // ==================== PHYSICS INTEGRATION ====================
       if (this.state !== 'OT' && this.state !== 'UT_RELEASE') {
+        const fsGrav = (this.flyingSwallowChain >= 3) ? 0.90 : (this._fsHitEnemy ? 0.92 : 0.55);
         const gravScale = (this.state === 'ATTACK' && !this.isGrounded()) ? 0.30 :
-                          (this.state === 'FLYING_SWALLOW') ? 0.15 :
+                          (this.state === 'FLYING_SWALLOW') ? fsGrav :
                           (this.state === 'WIND_RUN' && this.vel[1] < 0) ? 1.38 :
                           (this.state === 'IZUNA_DROP' && this.stateFrame < 12) ? 0.25 : 1.0;
         if (!this.isGrounded() || this.vel[1] > 0) {
@@ -1335,6 +1368,10 @@
         if (!wasGrounded || (isAirState && this.vel[1] <= 0)) {
           this.vel[1] = 0;
           this.flyingSwallowChain = 0;
+          this._fsHitEnemy = false;
+          this._fsCanChain = false;
+          this._fsMustLand = false;
+          this._fsBounceFrame = 0;
           this.airAttacksUsed = 0;
           this.hasUsedWindPath = false;
           this.windRunTarget = null;
@@ -1610,19 +1647,23 @@
         if (this._windRunLockFrames > 0) {
           return;
         }
+        // After 3rd Flying Swallow (or committed whiff dive), MUST land before doing more air actions!
+        if (this._fsMustLand) {
+          return;
+        }
         const gtTarget = this._findCloseGuillotineTarget(enemies, 3.65);
         if (gtTarget) {
           this._startGuillotineThrow(gtTarget, moveDir, sound, vfx);
           return;
         }
-        if (this.flyingSwallowChain < 3) {
+        if (this._canStartFlyingSwallow()) {
           this._startFlyingSwallow(enemies, moveDir, sound, vfx);
           return;
         }
       }
 
       // Priority 2: Wind Path Head-Stomp OR Wall Kick (Bird Flip) against the 4 Dojo Walls!
-      if (input.consume('jump')) {
+      if (!this._fsMustLand && input.consume('jump')) {
         // Wall Kick against any of the 4 perimeter fortress walls!
         const nearWallX = Math.abs(this.pos[0]) >= ARENA_BOUND - 0.85;
         const nearWallZ = Math.abs(this.pos[2]) >= ARENA_BOUND - 0.85;
@@ -1636,6 +1677,9 @@
           this.yaw = Math.atan2(this.vel[0], this.vel[2]);
           this.invincibleFrames = 10;
           this.flyingSwallowChain = 0;
+          this._fsHitEnemy = false;
+          this._fsCanChain = false;
+          this._fsMustLand = false;
           this._enterState('WIND_PATH');
           sound.playJump(true);
           this.queueRumble(0.42, 0.65, 85);
@@ -1666,16 +1710,26 @@
       }
 
       // Priority 3: Air Y
-      // - Pushing Left Stick (`moveMag > 0.25`) + Y -> Directional Flying Swallow (飞燕!)
+      // - Pushing Left Stick (`moveMag > 0.25`) + Y -> Directional Flying Swallow (ONLY if hit-chain unlocked or 1st FS!)
       // - Neutral Stick (`moveMag <= 0.25`) near landing (`y <= 2.6m`, descending) + Y -> Buffer On-Landing UT (落地吸魂 OLUT!)
       // - Neutral Stick high in the air + Y -> Plunging Helm Breaker (兜割!)
       if (input.consume('heavy')) {
+        if (this._fsMustLand) {
+          // Final Flying Swallow MUST land! Only allow buffering OLUT cleanly on touchdown.
+          if (input.moveMag <= 0.25 && this.pos[1] <= 2.6) {
+            this.olutBufferFrames = 22;
+          }
+          return;
+        }
         if (moveDir && input.moveMag > 0.25) {
-          if (this.flyingSwallowChain < 3) {
+          if (this._canStartFlyingSwallow()) {
             this._startFlyingSwallow(enemies, moveDir, sound, vfx);
           } else {
             this._startHelmBreaker(sound);
           }
+        } else if (this._fsCanChain && this.pos[1] > 1.35) {
+          // Quick follow-up Flying Swallow during enemy-hit vault bounce!
+          this._startFlyingSwallow(enemies, moveDir, sound, vfx);
         } else if (this.pos[1] <= 2.6 && this.vel[1] <= 3.2) {
           // Neutral stick near ground -> Buffer OLUT cleanly instead of firing Flying Swallow or Helm Breaker!
           this.olutBufferFrames = 22;
@@ -1686,13 +1740,13 @@
       }
 
       // Priority 4: Air Light Combo (X, X, X -> leads into Izuna Drop!)
-      if (input.consume('light') && this.airAttacksUsed < 3) {
+      if (!this._fsMustLand && input.consume('light') && this.airAttacksUsed < 3) {
         this._startAttack('AIR_X1', enemies, moveDir, sound, vfx);
         return;
       }
 
       // Priority 5: Air Shuriken
-      if (input.consume('shuriken')) {
+      if (!this._fsMustLand && input.consume('shuriken')) {
         this._startShuriken(enemies, moveDir, projectiles, sound);
         return;
       }
@@ -1721,7 +1775,7 @@
           const gtTarget = this._findCloseGuillotineTarget(enemies, 3.65);
           if (gtTarget) {
             this._startGuillotineThrow(gtTarget, moveDir, sound, vfx);
-          } else if (this.flyingSwallowChain < 3) {
+          } else if (this._canStartFlyingSwallow()) {
             this._startFlyingSwallow(enemies, moveDir, sound, vfx);
           }
         }
@@ -1891,21 +1945,21 @@
 
     _stepFlyingSwallow(dt, input, moveDir, enemies, projectiles, vfx, sound) {
       const f = this.stateFrame;
-      if (f % 3 === 1) {
+      if (f % 3 === 1 && (!this._fsHitEnemy || f < this._fsBounceFrame + 6)) {
         vfx.spawnGhost(this.rig.captureGhost(), [0.4, 0.85, 1.0], 0.20);
       }
 
-      // Active piercing slash frames
+      // Active piercing diagonal-downward slash frames (before bounce completes)
       if (f === 3) {
         vfx.spawnSlashArc([this.pos[0], this.pos[1] + 1.0, this.pos[2]], this.yaw, 0.65, 2.3, 210, [0.45, 0.92, 1.0], 0.20, 0.72, -105);
       }
-      if (f >= 2 && f <= 13) {
+      if (f >= 1 && f <= 15 && (!this._fsHitEnemy || f <= this._fsBounceFrame + 2)) {
         for (let i = 0; i < enemies.length; i++) {
           const e = enemies[i];
           if (!e.alive || this.hitEnemiesThisSwing.has(e)) continue;
           const d = Math.hypot(e.pos[0] - this.pos[0], e.pos[2] - this.pos[2]);
           const dy = Math.abs(e.pos[1] - this.pos[1]);
-          if (d < 2.1 && dy < 2.0) {
+          if (d < 2.25 && dy < 2.15) {
             this.hitEnemiesThisSwing.add(e);
             const res = e.takeDamage({
               damage: 32,
@@ -1927,15 +1981,35 @@
               if (res.decapitated) {
                 this.showTech('飞燕斩首!!', 'HEADSHOT INSTANT KILL', '#ff3344');
               }
+
+              // Authentic NG2 Kick-Off Bounce on first enemy struck during THIS Flying Swallow!
+              if (!this._fsHitEnemy) {
+                this._fsHitEnemy = true;
+                this._fsBounceFrame = f;
+                if (this.flyingSwallowChain < 3) {
+                  // Kick off the enemy and vault UP a short height to unlock the next Flying Swallow!
+                  this._fsCanChain = true;
+                  this.pos[1] = Math.max(this.pos[1], 0.62);
+                  this.vel[1] = 9.4;
+                  this.vel[0] *= 0.42;
+                  this.vel[2] *= 0.42;
+                  vfx.spawnRing(e.pos[0], e.pos[1] + 1.05, e.pos[2], 0.2, 1.55, [0.45, 0.92, 1.0], 0.20);
+                } else {
+                  // 3rd (final) Flying Swallow NEVER bounces into a 4th — MUST dive cleanly to the ground!
+                  this._fsCanChain = false;
+                  this._fsMustLand = true;
+                  this.vel[0] *= 0.48;
+                  this.vel[2] *= 0.48;
+                  this.vel[1] = Math.min(this.vel[1], -6.2);
+                }
+              }
             }
           }
         }
       }
 
-      // Chain up to 3x Flying Swallows:
-      // - Push Left Stick + Y (or X+A) -> Directional Flying Swallow chain!
-      // - Neutral Stick near ground + Y -> Buffer OLUT instead of accidental Flying Swallow!
-      if (f >= 9 && this.flyingSwallowChain < 3) {
+      // Authentic NG2 Hit-Gated Chain (ONLY after hitting an enemy & vaulting off them, max 3x total!):
+      if (this._fsCanChain && this.flyingSwallowChain < 3 && f >= this._fsBounceFrame + 4) {
         if (input.consume('windRun')) {
           this._startFlyingSwallow(enemies, moveDir, sound, vfx);
           return;
@@ -1944,7 +2018,8 @@
           if (moveDir && input.moveMag > 0.25) {
             this._startFlyingSwallow(enemies, moveDir, sound, vfx);
             return;
-          } else if (this.pos[1] <= 2.4) {
+          } else if (this.pos[1] <= 1.35 && this.vel[1] < 0) {
+            // Neutral stick near touchdown -> cleanly buffer OLUT!
             this.olutBufferFrames = 22;
             return;
           } else {
@@ -1954,18 +2029,31 @@
         }
       }
 
-      // Shuriken cancel recovery mid-air!
-      if (f >= 12 && input.consume('shuriken')) {
+      // Allow Shuriken cancel ONLY during a hit-vault bounce (NOT on the forced-landing 3rd Flying Swallow!)
+      if (this._fsHitEnemy && !this._fsMustLand && f >= this._fsBounceFrame + 6 && input.consume('shuriken')) {
         this._startShuriken(enemies, moveDir, projectiles, sound);
         return;
       }
 
-      if (f >= 14) {
-        this.vel[0] *= 0.86;
-        this.vel[2] *= 0.86;
-      }
-      if (f >= 20) {
-        this._enterState('FALL');
+      // Horizontal drag & state finish
+      if (this._fsHitEnemy && this.flyingSwallowChain < 3) {
+        // Carry crisp parabolic vault arc off the enemy; allow generous follow-up window until landing/FALL
+        this.vel[0] *= 0.96;
+        this.vel[2] *= 0.96;
+        if (f >= this._fsBounceFrame + 24) {
+          this._enterState('FALL');
+        }
+      } else {
+        // Whiffed diagonal dive OR 3rd/final Flying Swallow -> dive straight down to the ground!
+        if (f >= 12) {
+          this.vel[0] *= 0.88;
+          this.vel[2] *= 0.88;
+        }
+        if (f >= 18) {
+          this._fsMustLand = true;
+          this._fsCanChain = false;
+          this._enterState('FALL');
+        }
       }
     }
 
@@ -2777,10 +2865,17 @@
           blend = 0.22;
           break;
         case 'FLYING_SWALLOW':
-          targetPose = getAttackPose('flyingSwallow', this.stateFrame / 20);
-          blend = 0.82;
-          emitTrail = this.stateFrame <= 14;
-          trailCol = [0.55, 0.92, 1.0];
+          if (this._fsHitEnemy && this.flyingSwallowChain < 3 && this.stateFrame > this._fsBounceFrame + 2) {
+            // Crisp kick-off vault-up pose off the struck enemy!
+            targetPose = POSES.jump;
+            blend = 0.52;
+            emitTrail = false;
+          } else {
+            targetPose = getAttackPose('flyingSwallow', clamp(this.stateFrame / 16, 0, 1));
+            blend = 0.82;
+            emitTrail = this.stateFrame <= 14;
+            trailCol = [0.55, 0.92, 1.0];
+          }
           break;
         case 'HELM_BREAKER':
           targetPose = getAttackPose('helmBreaker', Math.min(1, this.stateFrame / 16));
