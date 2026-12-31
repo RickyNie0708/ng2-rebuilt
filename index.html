@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>忍者龙剑传 2 — 真·龙剑与黑蜘蛛 AI 战斗复刻原型</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <meta name="theme-color" content="#060812" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="忍龙2 演武" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/icon-192.png" />
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body class="platform-pc mode-gamepad">
+  <canvas id="game-canvas"></canvas>
+  <audio id="bgm-audio" src="./assets/bgm/bgm.m4a" loop preload="auto"></audio>
+
+  <!-- ==================== IN-GAME HUD ==================== -->
+  <div id="hud">
+    <!-- Top-Left Vitals -->
+    <div class="hud-vitals">
+      <div class="hud-weapon-row">
+        <div class="weapon-badge">真·龙剑 Lv.4 · TRUE DRAGON SWORD</div>
+        <div id="guard-lock-tag" class="guard-lock-tag">按防控魂中</div>
+      </div>
+      <div class="hp-frame" title="忍龙2红白血条：蓝条为当前血量，白条为战后可恢复血量，红斜纹为永久上限损失">
+        <div id="hp-white" class="hp-white-recov"></div>
+        <div id="hp-current" class="hp-current"></div>
+        <div id="hp-red-cap" class="hp-red-cap"></div>
+      </div>
+      <div class="guard-bar-wrap" title="防御架势：最多连防 9 次，刀身每受击 1 次变红一分，第 9 次破防硬直！">
+        <div id="guard-fill" class="guard-bar-fill"></div>
+      </div>
+      <div id="guard-pips" class="guard-pips">
+        <span class="gpip"></span><span class="gpip"></span><span class="gpip"></span>
+        <span class="gpip"></span><span class="gpip"></span><span class="gpip"></span>
+        <span class="gpip"></span><span class="gpip"></span><span class="gpip"></span>
+        <span id="guard-count-label" class="gpip-label">防 9/9</span>
+      </div>
+      <div class="ki-row">
+        <div class="ki-orb filled"></div>
+        <div class="ki-orb filled"></div>
+        <div class="ki-orb filled"></div>
+        <span class="ki-label">忍法 · 火炎龙 <span class="ctrl-gp"><span class="xb xb-y">Y</span>+<span class="xb xb-b">B</span></span><span class="ctrl-kb"><span class="kb">Q</span></span><span class="ctrl-mob"><span class="mob-chip">忍法键</span></span></span>
+      </div>
+      <div id="training-badge" class="training-badge">🎯 木桩不攻击 · 自动复活与补魂</div>
+    </div>
+
+    <!-- Top-Right Telemetry -->
+    <div class="hud-telemetry">
+      <div id="wave-pill" class="wave-pill">第 1 波 · 强者之路 (Warrior)</div>
+      <div class="karma-row">
+        <span class="karma-label">KARMA</span>
+        <span id="karma-val" class="karma-val">0</span>
+      </div>
+      <div class="stats-mini">
+        <span>残敌 <strong id="alive-val">0</strong></span>
+        <span class="delimb-stat">可灭却 <strong id="delimb-val">0</strong></span>
+        <span>击杀 <strong id="kills-val">0</strong></span>
+        <span>灭却 <strong id="ot-val">0</strong></span>
+        <span>饭纲落 <strong id="izuna-val">0</strong></span>
+      </div>
+      <div id="device-fps" class="device-fps">键鼠 | 60 FPS</div>
+    </div>
+
+    <!-- Combo Counter -->
+    <div id="hud-combo" class="hud-combo">
+      <div id="combo-num" class="combo-num">0</div>
+      <div class="combo-label">HITS</div>
+    </div>
+
+    <!-- Technique & Wave Banners -->
+    <div id="hud-tech-banner" class="hud-tech-banner">
+      <div id="tech-title" class="tech-title">饭纲落 IZUNA DROP!!</div>
+      <div id="tech-sub" class="tech-sub">全程无敌 · 冲击波清场</div>
+    </div>
+    <div id="hud-wave-banner" class="hud-wave-banner">第 1 波 · 黑蜘蛛来袭</div>
+
+    <!-- Contextual Critical Alerts -->
+    <div class="hud-alerts">
+      <div id="alert-is" class="alert-pill">
+        <span class="ctrl-gp">⚠ 爆标粘身！用 RT里风 / Y灭却 / 饭纲落 无敌帧躲爆！</span>
+        <span class="ctrl-kb">⚠ 爆标粘身！用 Shift里风 / 右键灭却 / 饭纲落 无敌帧躲爆！</span>
+        <span class="ctrl-mob">⚠ 爆标粘身！按 防御+摇杆里风 / Y灭却 / 饭纲落 躲爆！</span>
+      </div>
+      <div id="alert-ot" class="alert-pill">
+        <span class="ctrl-gp"><span class="xb xb-y">Y</span> 灭却 OBLITERATION (全程无敌处决!)</span>
+        <span class="ctrl-kb"><span class="kb">右键</span> 灭却 OBLITERATION (全程无敌处决!)</span>
+        <span class="ctrl-mob"><span class="xb xb-y">Y</span> 点击灭却 OBLITERATION (全程无敌!)</span>
+      </div>
+      <div id="alert-grab" class="alert-pill">
+        <div class="ctrl-gp">⚠ 被黑蜘蛛投技抓住！狂按 <span class="xb xb-x">X</span> / <span class="xb xb-y">Y</span> / <span class="xb xb-a">A</span> 挣脱！</div>
+        <div class="ctrl-kb">⚠ 被黑蜘蛛投技抓住！狂按 <span class="kb">左键</span> / <span class="kb">右键</span> / <span class="kb">Space</span> 挣脱！</div>
+        <div class="ctrl-mob">⚠ 被黑蜘蛛投技抓住！狂点屏幕 <span class="xb xb-x">X</span> / <span class="xb xb-y">Y</span> / <span class="xb xb-a">A</span> 挣脱！</div>
+        <div class="grab-bar"><div id="grab-fill" class="grab-bar-fill"></div></div>
+      </div>
+    </div>
+
+    <!-- Live Input History -->
+    <div id="hud-input-history" class="hud-input-history"></div>
+
+    <!-- Footer Controls & Menu Shortcuts (Auto-adapts to Gamepad vs Keyboard+Mouse!) -->
+    <div class="hud-footer-bar">
+      <div class="footer-hints ctrl-gp">
+        <span><span class="xb xb-x">X</span>轻斩</span>
+        <span><span class="xb xb-y">Y</span>重斩/灭却/长按绝技</span>
+        <span><span class="xb xb-rt">RT</span>防御/里风/锁魂</span>
+        <span><span class="xb xb-a">A</span>跳/风路/飞鸟返</span>
+        <span><span class="xb xb-x">X</span>+<span class="xb xb-a">A</span>风驱/断头摔/飞燕</span>
+        <span><span class="xb xb-b">B</span>手里剑取消</span>
+        <span><span class="xb xb-t">360°</span>+<span class="xb xb-y">Y</span>闪华</span>
+        <span><span class="xb xb-t">LT</span>镜头回正</span>
+      </div>
+      <div class="footer-hints ctrl-kb">
+        <span><span class="kb">左键</span>轻斩</span>
+        <span><span class="kb">右键</span>重斩/灭却/长按绝技</span>
+        <span><span class="kb">Shift</span>防御/里风/锁魂</span>
+        <span><span class="kb">Space</span>跳/风路/飞鸟返</span>
+        <span><span class="kb">F</span>风驱/断头摔</span>
+        <span><span class="kb">E</span>手里剑取消</span>
+        <span><span class="kb">V</span>闪华</span>
+        <span><span class="kb">Q</span>火炎龙</span>
+        <span><span class="kb">R</span>镜头回正</span>
+      </div>
+      <div class="footer-actions">
+        <button id="btn-mob-fullscreen" class="hud-btn ctrl-mob">⛶ 全屏</button>
+        <button id="btn-open-movelist" class="hud-btn"><span class="ctrl-gp">[Start] 手柄出招表</span><span class="ctrl-kb">[H] 键鼠出招表</span><span class="ctrl-mob">📜 出招表</span></button>
+        <button id="btn-open-sandbox" class="hud-btn"><span class="ctrl-gp">[Back] 演武沙盒</span><span class="ctrl-kb">[Tab] 演武沙盒</span><span class="ctrl-mob">⚙ 沙盒</span></button>
+        <button class="hud-btn btn-return-title">🏠 <span class="pc-only">返回</span>标题</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Portrait Orientation Gentle Hint (Mobile Mode Only) -->
+  <div id="rotate-hint" class="rotate-hint">
+    <button type="button" id="btn-rotate-fullscreen" class="rotate-hint-main">🔄 建议手机横屏游玩 · 点此进入沉浸全屏</button>
+    <button type="button" id="btn-rotate-dismiss" class="rotate-hint-close" aria-label="关闭提示">✕</button>
+  </div>
+
+  <!-- ==================== MOBILE VIRTUAL TOUCH CONTROLS OVERLAY ==================== -->
+  <div id="mobile-controls" aria-label="Mobile Touch Controls">
+    <!-- Full-screen swipe layer for 3D camera rotation (double-tap to recenter) -->
+    <div id="mob-cam-pad">
+      <div class="mob-cam-hint">↔ 滑动屏幕旋转视角 · 双击回正</div>
+    </div>
+
+    <!-- Left Virtual Joystick -->
+    <div id="mob-stick-zone">
+      <div id="mob-stick-base">
+        <span class="mob-stick-dir up">▲</span>
+        <span class="mob-stick-dir down">▼</span>
+        <span class="mob-stick-dir left">◀</span>
+        <span class="mob-stick-dir right">▶</span>
+        <div id="mob-stick-knob"></div>
+      </div>
+    </div>
+
+    <!-- Right Action Cluster: ABXY Diamond + Guard / WindRun(Guillotine) / Ninpo -->
+    <div id="mob-right-cluster">
+      <!-- Dedicated 3 Action Buttons -->
+      <button type="button" class="mob-btn mob-btn-guard" data-mob-action="guard">
+        <span class="mob-key">防御</span>
+        <span class="mob-sub">里风/锁魂</span>
+      </button>
+      <button type="button" class="mob-btn mob-btn-windrun" data-mob-action="windRun">
+        <span class="mob-key">风驱</span>
+        <span class="mob-sub">断头摔</span>
+      </button>
+      <button type="button" class="mob-btn mob-btn-ninpo" data-mob-action="ninpo">
+        <span class="mob-key">忍法</span>
+        <span class="mob-sub">火炎龙</span>
+      </button>
+
+      <!-- Classic Xbox ABXY Diamond -->
+      <button type="button" class="mob-btn mob-btn-y" data-mob-action="heavy">
+        <span class="mob-key">Y</span>
+        <span class="mob-sub">重/灭/绝</span>
+      </button>
+      <button type="button" class="mob-btn mob-btn-x" data-mob-action="light">
+        <span class="mob-key">X</span>
+        <span class="mob-sub">轻斩</span>
+      </button>
+      <button type="button" class="mob-btn mob-btn-b" data-mob-action="shuriken">
+        <span class="mob-key">B</span>
+        <span class="mob-sub">手里剑</span>
+      </button>
+      <button type="button" class="mob-btn mob-btn-a" data-mob-action="jump">
+        <span class="mob-key">A</span>
+        <span class="mob-sub">跳跃</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== TRAINING SANDBOX DRAWER ==================== -->
+  <aside id="sandbox-panel" class="hidden">
+    <div class="panel-header">
+      <h3>⚔ 演武场沙盒控制台</h3>
+      <div style="display:flex;gap:6px;">
+        <button class="hud-btn btn-return-title">🏠 标题</button>
+        <button id="btn-close-sandbox" class="hud-btn">关闭 [Tab]</button>
+      </div>
+    </div>
+
+    <div class="sb-section">
+      <div class="sb-label">游玩平台模式</div>
+      <div class="sb-row">
+        <button class="sb-btn active" data-platform-mode="PC">🖥 电脑模式</button>
+        <button class="sb-btn" data-platform-mode="MOBILE">📱 手机模式</button>
+      </div>
+    </div>
+
+    <div class="sb-section pc-only">
+      <div class="sb-label">电脑输入设备</div>
+      <div class="sb-row">
+        <button class="sb-btn active" data-input-mode="GAMEPAD">🎮 手柄模式</button>
+        <button class="sb-btn" data-input-mode="KEYBOARD">⌨ 键鼠模式</button>
+      </div>
+    </div>
+
+    <div class="sb-section">
+      <div class="sb-label">演武模式</div>
+      <div class="sb-row">
+        <button class="sb-btn active" data-sb-mode="WAVE">百人斩波次</button>
+        <button class="sb-btn" data-sb-mode="TRAINING">🎯 训练打木桩</button>
+        <button class="sb-btn" data-sb-mode="SANDBOX">自由沙盒</button>
+      </div>
+    </div>
+
+    <div class="sb-section">
+      <div class="sb-label">忍龙 2 四难度 AI 强度</div>
+      <div class="sb-row">
+        <button class="sb-btn" data-sb-diff="acolyte">忍之道</button>
+        <button class="sb-btn active" data-sb-diff="warrior">强者之路</button>
+        <button class="sb-btn" data-sb-diff="mentor">悟道之路</button>
+        <button class="sb-btn" data-sb-diff="master">超忍之路</button>
+      </div>
+    </div>
+
+    <div class="sb-section">
+      <div class="sb-label">杂兵 AI 行为模式</div>
+      <div class="sb-row">
+        <button class="sb-btn active" data-sb-ai="ACTIVE">忍龙2实装AI</button>
+        <button class="sb-btn" data-sb-ai="PASSIVE">木桩(练连段)</button>
+        <button class="sb-btn" data-sb-ai="GUARD">防御桩(练破防)</button>
+      </div>
+    </div>
+
+    <div class="sb-section">
+      <div class="sb-label">刷出黑蜘蛛杂兵</div>
+      <div class="sb-row">
+        <button class="sb-btn" data-spawn="katana">+ 太刀忍</button>
+        <button class="sb-btn" data-spawn="is">+ 爆标忍</button>
+        <button class="sb-btn" data-spawn="claw">+ 爪忍</button>
+        <button class="sb-btn" data-spawn="bow">+ 弓忍</button>
+      </div>
+      <div class="sb-row" style="margin-top:6px;">
+        <button class="sb-btn" data-spawn="squad">+ 4人混编黑蜘蛛小队</button>
+        <button id="sb-clear-enemies" class="sb-btn danger">清空杂兵</button>
+      </div>
+    </div>
+
+    <div class="sb-section">
+      <div class="sb-label">高阶技巧专项训练</div>
+      <div class="sb-row">
+        <button id="sb-spawn-essence" class="sb-btn">投放魂 (练落地吸魂)</button>
+        <button id="sb-force-delimb" class="sb-btn">强制断肢 (练灭却OT)</button>
+      </div>
+      <div class="sb-row" style="margin-top:6px;">
+        <button id="sb-full-heal" class="sb-btn">满血 + 满忍法</button>
+        <button id="sb-clear-blood" class="sb-btn">清理地面血渍</button>
+      </div>
+    </div>
+
+    <div class="sb-section">
+      <div class="sb-label">调试与音效开关</div>
+      <div class="sb-row">
+        <button class="sb-btn" data-toggle="godMode">无敌模式</button>
+        <button class="sb-btn" data-toggle="infiniteKi">无限忍法</button>
+        <button class="sb-btn" data-toggle="hitboxes">判定球显示</button>
+        <button class="sb-btn" data-toggle="slowMo">0.5× 慢动作</button>
+      </div>
+      <div class="sb-row" style="margin-top:6px;">
+        <button class="sb-btn active" data-toggle="sfx">战斗音效: 开</button>
+        <button class="sb-btn active" data-toggle="bgm">背景音乐: 开</button>
+      </div>
+      <div class="sb-row" style="margin-top:6px;align-items:center;">
+        <span style="font-size:11px;color:#b2c4e0;">音乐音量</span>
+        <input id="sb-bgm-vol" type="range" min="0" max="100" value="48" style="flex:1;accent-color:#e03238;" />
+        <span id="sb-bgm-vol-val" style="font-size:11px;color:#ffd87a;min-width:34px;text-align:right;">48%</span>
+      </div>
+      <div class="sb-row" style="margin-top:6px;">
+        <button class="sb-btn active" data-toggle="rumble">手柄震动: 开</button>
+        <button id="sb-test-rumble" class="sb-btn">🎮 测试手柄震动</button>
+      </div>
+    </div>
+
+    <div class="sb-section">
+      <div class="sb-label">原版隼龙怒吼语音 &amp; 音效即插即用导入</div>
+      <div class="sb-row">
+        <button id="sb-import-ryu-voice" class="sb-btn active">🎤 导入隼龙语音包(免改名)</button>
+      </div>
+      <div class="sb-row" style="margin-top:6px;">
+        <button id="sb-import-sfx-files" class="sb-btn">📂 导入其他音效文件</button>
+        <button id="sb-import-sfx-folder" class="sb-btn">📁 导入整个音效目录</button>
+      </div>
+      <div id="sfx-import-status" style="font-size:11px;color:#93b0d4;margin-top:6px;line-height:1.45;">
+        当前：干净写实冷兵器拟音 + 提取视频原声背景音乐（无糊音干扰）。可点上方按钮导入干净分离的隼龙单条语音或音效包。
+      </div>
+      <div class="gp-nav-hint">
+        手柄导航：<span class="xb xb-t">十字键/LS</span> 选按钮 · <span class="xb xb-a">A</span> 确认 · <span class="xb xb-b">B</span> 返回战斗 · <span class="xb xb-y">Y</span> 回标题
+      </div>
+      <input id="input-ryu-voice" type="file" multiple accept="audio/*" style="display:none" />
+      <input id="input-sfx-files" type="file" multiple accept="audio/*" style="display:none" />
+      <input id="input-sfx-folder" type="file" webkitdirectory directory multiple style="display:none" />
+    </div>
+  </aside>
+
+  <!-- ==================== START TITLE OVERLAY ==================== -->
+  <div id="start-overlay" class="overlay-backdrop">
+    <div class="title-card">
+      <div class="title-kicker">PROJECT HAYABUSA · 60 FPS COMBAT RECREATION</div>
+      <div class="title-main">忍者龙剑传 2 · 演武复刻</div>
+      <div class="title-sub">
+        原生 3D WebGL2 引擎 · 真·龙剑 Lv.4 完整操作体系（饭纲落 / 三连飞燕 / 落地吸魂 OLUT / 断肢灭却 OT / 里风防反 / 风驱风路断头摔 / 手里剑取消）与黑蜘蛛一族高攻击欲望 AI（太刀忍 / 爆标忍 / 爪忍 / 弓忍 / 断肢自爆抱摔）。支持 Xbox / DualSense 手柄与键鼠。
+      </div>
+
+      <div class="diff-grid">
+        <button class="diff-btn" data-diff="acolyte">忍之道<span>Acolyte</span></button>
+        <button class="diff-btn active" data-diff="warrior">强者之路<span>Warrior</span></button>
+        <button class="diff-btn" data-diff="mentor">悟道之路<span>Mentor</span></button>
+        <button class="diff-btn" data-diff="master">超忍之路<span>Master Ninja</span></button>
+      </div>
+
+      <div class="input-mode-bar platform-bar">
+        <span class="input-mode-label">操作平台</span>
+        <div class="input-mode-toggle">
+          <button class="mode-btn active" data-platform-mode="PC">🖥 电脑模式</button>
+          <button class="mode-btn" data-platform-mode="MOBILE">📱 手机触屏模式</button>
+        </div>
+      </div>
+
+      <div class="input-mode-bar pc-only">
+        <span class="input-mode-label">输入设备</span>
+        <div class="input-mode-toggle">
+          <button class="mode-btn active" data-input-mode="GAMEPAD">🎮 手柄 (Xbox / DualSense)</button>
+          <button class="mode-btn" data-input-mode="KEYBOARD">⌨ 键鼠 (WASD + 鼠标)</button>
+        </div>
+      </div>
+
+      <div class="start-actions">
+        <button id="btn-start-wave" class="btn-primary">开始百人斩波次</button>
+        <button id="btn-start-training" class="btn-training">🎯 训练模式 (打木桩)</button>
+        <button id="btn-start-sandbox" class="btn-secondary">自由演武沙盒</button>
+        <button id="btn-start-movelist" class="btn-movelist">📜 出招表</button>
+      </div>
+
+      <div class="quick-controls-grid ctrl-gp">
+        <div><span class="xb xb-x">X</span> 轻斩 · <span class="xb xb-y">Y</span> 重斩 / 灭却 / 长按绝技</div>
+        <div><span class="xb xb-rt">RT</span> 右扳机防御(锁魂) + <span class="xb xb-t">LS</span> = <strong>里风</strong></div>
+        <div><span class="xb xb-x">X</span>+<span class="xb xb-a">A</span> 靠近<strong>断头摔(撞墙必断)</strong> / 远处<strong>风驱</strong></div>
+        <div><span class="xb xb-x">X</span><span class="xb xb-y">Y</span><span class="xb xb-x">X</span><span class="xb xb-x">X</span><span class="xb xb-x">X</span><span class="xb xb-y">Y</span> <strong>饭纲落</strong> · <span class="xb xb-a">A</span> 空中<strong>风路 / 飞鸟返</strong></div>
+        <div><span class="xb xb-t">落地</span>按 <span class="xb xb-y">Y</span> <strong>落地吸魂 OLUT</strong> · <span class="xb xb-b">B</span> <strong>手里剑取消</strong></div>
+        <div><span class="xb xb-t">360°</span>+<span class="xb xb-y">Y</span> <strong>闪华(99%断肢)</strong> · <span class="xb xb-y">Y</span>+<span class="xb xb-b">B</span> <strong>火炎龙</strong> · <span class="xb xb-t">LT</span> 回正</div>
+      </div>
+      <div class="quick-controls-grid ctrl-kb">
+        <div><span class="kb">WASD</span> 移动 · <span class="kb">鼠标</span> 视角 · <span class="kb">左键</span>/<span class="kb">J</span> 轻斩 · <span class="kb">右键</span>/<span class="kb">K</span> 重斩/灭却</div>
+        <div><span class="kb">Shift</span>/<span class="kb">L</span> 防御(锁魂) + <span class="kb">WASD</span> = <strong>里风闪避</strong></div>
+        <div><span class="kb">F</span>（或 <span class="kb">左键</span>+<span class="kb">Space</span>）靠近<strong>断头摔</strong> / 远处<strong>风驱</strong></div>
+        <div><span class="kb">左</span><span class="kb">右</span><span class="kb">左</span><span class="kb">左</span><span class="kb">左</span><span class="kb">右</span> <strong>饭纲落</strong> · 空中 <span class="kb">WASD</span>+<span class="kb">右键</span> <strong>三连飞燕</strong></div>
+        <div><span class="kb">Space</span> 跳/风路/飞鸟返 · <span class="kb">E</span> <strong>手里剑取消</strong> · 落地按 <span class="kb">右键</span> <strong>落地吸魂</strong></div>
+        <div><span class="kb">V</span> <strong>360°闪华</strong> · <span class="kb">Q</span> <strong>火炎龙忍法</strong> · <span class="kb">R</span> 回正 · <span class="kb">H</span> 出招表</div>
+      </div>
+      <div class="quick-controls-grid ctrl-mob">
+        <div><span class="mob-chip">左摇杆</span> 移动 · <span class="mob-chip">滑屏</span> 转视角 (双击回正)</div>
+        <div><span class="xb xb-x">X</span> 轻斩 · <span class="xb xb-y">Y</span> 重斩/灭却/长按绝技 · <span class="xb xb-a">A</span> 跳跃 · <span class="xb xb-b">B</span> 手里剑</div>
+        <div><span class="mob-chip">防御</span> 按住格挡(9次破防/松开重置) + 推摇杆 = <strong>里风</strong></div>
+        <div><span class="mob-chip">风驱/摔</span> 近身必出<strong>断头摔</strong>(摇杆控向) / 远处<strong>风驱</strong></div>
+        <div><span class="mob-chip">忍法</span> 一键释放全程无敌<strong>火炎龙</strong> · <span class="xb xb-x">X</span><span class="xb xb-y">Y</span><span class="xb xb-x">X</span><span class="xb xb-x">X</span><span class="xb xb-x">X</span><span class="xb xb-y">Y</span> <strong>饭纲落</strong></div>
+        <div>空中推摇杆+<span class="xb xb-y">Y</span> <strong>三连飞燕</strong> · 不推摇杆落地按 <span class="xb xb-y">Y</span> <strong>落地吸魂</strong></div>
+      </div>
+      <div class="gp-nav-hint ctrl-gp">
+        🎮 电脑 · 手柄模式：<span class="xb xb-t">十字键 / 左摇杆</span> 选单 · <span class="xb xb-a">A</span> 确认 · 战斗中按 <span class="xb xb-t">Start</span> / <span class="xb xb-t">Back</span> 随时调出招表与沙盒
+      </div>
+      <div class="gp-nav-hint ctrl-kb">
+        ⌨ 电脑 · 键鼠模式：进入战斗后点击画面锁定 3D 鼠标视角 · 按 <span class="kb">H</span> 看键鼠出招表 · <span class="kb">Tab</span> 开演武沙盒 · <span class="kb">Esc</span> 退出菜单
+      </div>
+      <div class="gp-nav-hint ctrl-mob">
+        📱 手机触屏模式：支持多点触控（左手摇杆 + 滑动屏幕转视角 + 右手 ABXY / 防御 / 风驱 / 忍法独立按键）
+      </div>
+      <div id="pwa-install-bar" class="pwa-install-bar">
+        <button type="button" id="btn-install-pwa" class="btn-install-pwa hidden">📲 安装到手机桌面 (沉浸全屏 · 断网可玩)</button>
+        <div id="pwa-status-text" class="pwa-status-text">⚡ 正在准备离线缓存（支持添加到手机桌面全屏横屏游玩）…</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== XBOX CONTROLLER MOVE LIST MODAL [Start / H] ==================== -->
+  <div id="movelist-modal" class="overlay-backdrop hidden">
+    <div class="movelist-card">
+      <div class="panel-header">
+        <h3>
+          <span class="ctrl-gp">🎮 真·龙剑 Lv.4 手柄出招表 (Xbox / DualSense 标准键位)</span>
+          <span class="ctrl-kb">⌨ 真·龙剑 Lv.4 键鼠出招表 (WASD + 鼠标 / JKL 键位)</span>
+          <span class="ctrl-mob">📱 真·龙剑 Lv.4 手机触屏出招表 (虚拟摇杆 + ABXY + 独立技能键)</span>
+        </h3>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button class="hud-btn btn-return-title"><span class="ctrl-gp"><span class="xb xb-y">Y</span> </span>返回标题</button>
+          <button id="btn-close-movelist" class="hud-btn"><span class="ctrl-gp"><span class="xb xb-b">B</span> </span><span class="ctrl-kb"><span class="kb">Esc</span> </span>继续战斗</button>
+        </div>
+      </div>
+
+      <table class="movelist-table">
+        <thead>
+          <tr>
+            <th>招式 / 身法</th>
+            <th><span class="ctrl-gp">手柄指令</span><span class="ctrl-kb">键鼠指令</span><span class="ctrl-mob">触屏指令</span></th>
+            <th>原版断肢率</th>
+            <th>实战与派生要点</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>龙牙五连斩</strong></td>
+            <td>
+              <span class="ctrl-gp"><span class="xb xb-x">X</span> <span class="xb xb-x">X</span> <span class="xb xb-x">X</span> <span class="xb xb-x">X</span> <span class="xb xb-x">X</span></span>
+              <span class="ctrl-kb"><span class="kb">左键</span> × 5 <small>(或 <span class="kb">J</span>×5)</small></span>
+              <span class="ctrl-mob"><span class="xb xb-x">X</span> × 5</span>
+            </td>
+            <td>第4段 70% / 第5段 85%</td>
+            <td>高速连斩压制，随时转重斩断肢或按 <span class="ctrl-gp"><span class="xb xb-b">B</span></span><span class="ctrl-kb"><span class="kb">E</span></span><span class="ctrl-mob"><span class="xb xb-b">B</span></span> 手里剑取消后摇</td>
+          </tr>
+          <tr>
+            <td><strong>虎啸 → 狼牙 (主力断肢)</strong></td>
+            <td>
+              <span class="ctrl-gp"><span class="xb xb-x">X</span> <span class="xb xb-x">X</span> <span class="xb xb-y">Y</span> → <span class="xb xb-y">Y</span></span>
+              <span class="ctrl-kb"><span class="kb">左</span> <span class="kb">左</span> <span class="kb">右</span> → <span class="kb">右</span></span>
+              <span class="ctrl-mob"><span class="xb xb-x">X</span> <span class="xb xb-x">X</span> <span class="xb xb-y">Y</span> → <span class="xb xb-y">Y</span></span>
+            </td>
+            <td class="delimb-high">95% → 88%</td>
+            <td>原版 Xbox 360 龙剑最稳黄金断肢起手，断肢立刻接 <span class="ctrl-gp"><span class="xb xb-y">Y</span></span><span class="ctrl-kb"><span class="kb">右键</span></span><span class="ctrl-mob"><span class="xb xb-y">Y</span></span> 灭却！</td>
+          </tr>
+          <tr>
+            <td><strong>断钢 / 奔跑突刺</strong></td>
+            <td>
+              <span class="ctrl-gp"><span class="xb xb-x">X</span><span class="xb xb-x">X</span><span class="xb xb-x">X</span><span class="xb xb-y">Y</span> ／ <span class="xb xb-t">推LS</span>+<span class="xb xb-x">X</span></span>
+              <span class="ctrl-kb"><span class="kb">左</span><span class="kb">左</span><span class="kb">左</span><span class="kb">右</span> ／ <span class="kb">WASD</span>+<span class="kb">左</span></span>
+              <span class="ctrl-mob"><span class="xb xb-x">X</span><span class="xb xb-x">X</span><span class="xb xb-x">X</span><span class="xb xb-y">Y</span> ／ <span class="mob-chip">推摇杆</span>+<span class="xb xb-x">X</span></span>
+            </td>
+            <td class="delimb-high">42%(腿+斩首) / 70%(臂)</td>
+            <td>原版每招独立固定概率 + 部位映射（非隐藏血条）</td>
+          </tr>
+          <tr>
+            <td><strong>重斩三连</strong></td>
+            <td>
+              <span class="ctrl-gp"><span class="xb xb-y">Y</span> <span class="xb xb-y">Y</span> <span class="xb xb-y">Y</span></span>
+              <span class="ctrl-kb"><span class="kb">右键</span> × 3 <small>(或 <span class="kb">K</span>×3)</small></span>
+              <span class="ctrl-mob"><span class="xb xb-y">Y</span> × 3</span>
+            </td>
+            <td class="delimb-high">40% / 55% / 85%</td>
+            <td>强破防重劈，击溃主动格挡的太刀忍与爪忍</td>
+          </tr>
+          <tr>
+            <td><strong>饭纲落 (Izuna Drop)</strong></td>
+            <td>
+              <span class="ctrl-gp"><span class="xb xb-x">X</span> <span class="xb xb-y">Y</span> <span class="xb xb-x">X</span> <span class="xb xb-x">X</span> <span class="xb xb-x">X</span> <span class="xb xb-y">Y</span><br><small style="color:#9eb5d8">或 <span class="xb xb-t">前LS</span>+<span class="xb xb-y">Y</span> 挑空接 <span class="xb xb-x">X</span><span class="xb xb-x">X</span><span class="xb xb-x">X</span><span class="xb xb-y">Y</span></small></span>
+              <span class="ctrl-kb"><span class="kb">左</span> <span class="kb">右</span> <span class="kb">左</span> <span class="kb">左</span> <span class="kb">左</span> <span class="kb">右</span><br><small style="color:#9eb5d8">或 <span class="kb">W</span>+<span class="kb">右</span> 挑空接 <span class="kb">左</span><span class="kb">左</span><span class="kb">左</span><span class="kb">右</span></small></span>
+              <span class="ctrl-mob"><span class="xb xb-x">X</span> <span class="xb xb-y">Y</span> <span class="xb xb-x">X</span> <span class="xb xb-x">X</span> <span class="xb xb-x">X</span> <span class="xb xb-y">Y</span><br><small style="color:#9eb5d8">或 <span class="mob-chip">推摇杆</span>+<span class="xb xb-y">Y</span> 挑空接 <span class="xb xb-x">X</span><span class="xb xb-x">X</span><span class="xb xb-x">X</span><span class="xb xb-y">Y</span></small></span>
+            </td>
+            <td class="delimb-high">100% 斩首/重创</td>
+            <td><strong>全程无敌！</strong>浮空敌人落地前锁血不会死，可稳稳接完饭纲落砸地清场</td>
+          </tr>
+          <tr>
+            <td><strong>风驱 (Wind Run)</strong></td>
+            <td>
+              <span class="ctrl-gp">离敌较远 <span class="xb xb-x">X</span>+<span class="xb xb-a">A</span> <small>(或 <span class="xb xb-t">LB</span>)</small></span>
+              <span class="ctrl-kb">离敌较远 <span class="kb">F</span> <small>(或 <span class="kb">左键</span>+<span class="kb">Space</span>)</small></span>
+              <span class="ctrl-mob">离敌较远点 <span class="mob-chip">风驱/摔</span></span>
+            </td>
+            <td>高速锁敌前空翻</td>
+            <td>距离敌人 > 3m 时自动锁定远处杂兵前空翻跃进！支持在<strong>里风第 7 帧直接取消出风驱</strong></td>
+          </tr>
+          <tr>
+            <td><strong>断头摔 (Guillotine Throw)</strong></td>
+            <td>
+              <span class="ctrl-gp">靠近敌人 <span class="xb xb-x">X</span>+<span class="xb xb-a">A</span> + <span class="xb xb-t">推LS</span></span>
+              <span class="ctrl-kb">靠近敌人 <span class="kb">F</span> + <span class="kb">WASD</span> 控向</span>
+              <span class="ctrl-mob">靠近敌人点 <span class="mob-chip">风驱/摔</span> + <span class="mob-chip">左摇杆</span></span>
+            </td>
+            <td class="delimb-high">撞墙 100% 必断肢!</td>
+            <td>靠近地面/浮空敌人<strong>必定触发断头摔</strong>，方向键 360° 控甩出方向！<strong>撞墙 100% 必断肢</strong>，砸敌大硬直</td>
+          </tr>
+          <tr>
+            <td><strong>三连飞燕 (Flying Swallow)</strong></td>
+            <td>
+              <span class="ctrl-gp">空中 <span class="xb xb-t">推LS方向</span> + <span class="xb xb-y">Y</span> (连按×3)</span>
+              <span class="ctrl-kb">空中 <span class="kb">WASD</span> + <span class="kb">右键</span> (连按×3)</span>
+              <span class="ctrl-mob">空中 <span class="mob-chip">推左摇杆</span> + <span class="xb xb-y">Y</span> (连按×3)</span>
+            </td>
+            <td>20%~28% (22% 斩首)</td>
+            <td>按方向键精准控飞燕方向！不推方向快落地按重斩则触发<strong>落地吸魂 OLUT</strong>（绝不误出飞燕）</td>
+          </tr>
+          <tr>
+            <td><strong>风路 / 飞鸟返</strong></td>
+            <td>
+              <span class="ctrl-gp">空中贴敌头 <span class="xb xb-a">A</span> ／ 靠墙 <span class="xb xb-a">A</span></span>
+              <span class="ctrl-kb">空中贴敌头 <span class="kb">Space</span> ／ 靠墙 <span class="kb">Space</span></span>
+              <span class="ctrl-mob">空中贴敌头 <span class="xb xb-a">A</span> ／ 靠墙 <span class="xb xb-a">A</span></span>
+            </td>
+            <td>踩头硬直 / 蹬墙腾空</td>
+            <td>风路踩头 360° 空翻令杂兵大硬直；贴四面高墙按跳跃触发飞鸟返蹬墙起跳</td>
+          </tr>
+          <tr>
+            <td><strong>360° 闪华</strong></td>
+            <td>
+              <span class="ctrl-gp"><span class="xb xb-t">360°转LS</span> + <span class="xb xb-y">Y</span></span>
+              <span class="ctrl-kb"><span class="kb">V</span> <small>(或转一圈WASD+<span class="kb">右键</span>)</small></span>
+              <span class="ctrl-mob"><span class="mob-chip">转一圈左摇杆</span> + <span class="xb xb-y">Y</span></span>
+            </td>
+            <td class="delimb-high">99% (近乎必断)</td>
+            <td>720° 全周大范围旋斩，瞬间制造大量断肢敌人接灭却</td>
+          </tr>
+          <tr>
+            <td><strong>灭却 (Obliteration / OT)</strong></td>
+            <td>
+              <span class="ctrl-gp">贴近断肢敌按 <span class="xb xb-y">Y</span></span>
+              <span class="ctrl-kb">贴近断肢敌按 <span class="kb">右键</span></span>
+              <span class="ctrl-mob">贴近断肢敌点 <span class="xb xb-y">Y</span></span>
+            </td>
+            <td class="delimb-high">必杀 + 高产魂</td>
+            <td><strong>全程 100% 无敌！</strong>可硬穿粘在身上的爆标爆炸；断肢敌人会爬行/狂奔自爆抱摔请优先灭却</td>
+          </tr>
+          <tr>
+            <td><strong>绝技 / 落地吸魂 (OLUT)</strong></td>
+            <td>
+              <span class="ctrl-gp">长按 <span class="xb xb-y">Y</span> ／ 空中不推LS快落地按 <span class="xb xb-y">Y</span></span>
+              <span class="ctrl-kb">长按 <span class="kb">右键</span> ／ 松开WASD快落地按 <span class="kb">右键</span></span>
+              <span class="ctrl-mob">长按 <span class="xb xb-y">Y</span> ／ 松摇杆快落地按 <span class="xb xb-y">Y</span></span>
+            </td>
+            <td class="delimb-high">98% 清场无敌</td>
+            <td>短按与长按重斩严格分离不误触；不推方向快落地按住重斩瞬吸场上的魂直出 ET/UT！</td>
+          </tr>
+          <tr>
+            <td><strong>防御 / 里风 / 弹反</strong></td>
+            <td>
+              <span class="ctrl-gp"><span class="xb xb-rt">RT</span> ／ <span class="xb xb-rt">RT</span>+<span class="xb xb-t">LS</span> ／ 防住瞬间 <span class="xb xb-x">X</span>/<span class="xb xb-y">Y</span></span>
+              <span class="ctrl-kb"><span class="kb">Shift</span> ／ <span class="kb">Shift</span>+<span class="kb">WASD</span> ／ 防住瞬间 <span class="kb">左</span>/<span class="kb">右</span></span>
+              <span class="ctrl-mob">按住 <span class="mob-chip">防御</span> ／ <span class="mob-chip">防御</span>+<span class="mob-chip">摇杆</span> ／ 防住点 <span class="xb xb-x">X</span>/<span class="xb xb-y">Y</span></span>
+            </td>
+            <td class="delimb-high">弹反 92%</td>
+            <td>最多连防 <strong>9 次</strong>（每防一次刀身变红一分，第 9 次破防硬直；<strong>松开防御立刻重置回满 9 次</strong>！）</td>
+          </tr>
+          <tr>
+            <td><strong>手里剑 / 火炎龙 / 视角控制</strong></td>
+            <td>
+              <span class="ctrl-gp"><span class="xb xb-b">B</span> ／ <span class="xb xb-y">Y</span>+<span class="xb xb-b">B</span> ／ <span class="xb xb-t">LT</span>(或<span class="xb xb-t">RB</span>)</span>
+              <span class="ctrl-kb"><span class="kb">E</span> ／ <span class="kb">Q</span> ／ <span class="kb">R</span>(或<span class="kb">中键</span>)</span>
+              <span class="ctrl-mob"><span class="xb xb-b">B</span> ／ 点 <span class="mob-chip">忍法</span> ／ <span class="mob-chip">滑屏</span>(双击回正)</span>
+            </td>
+            <td>火炎龙 95%</td>
+            <td>手里剑取消收招硬直并维持浮空；火炎龙全程无敌清场；触屏支持滑动屏幕自由转视角</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ==================== GAME OVER OVERLAY ==================== -->
+  <div id="gameover-overlay" class="overlay-backdrop hidden">
+    <div class="title-card">
+      <div class="title-kicker">MISSION FAILED</div>
+      <div class="title-main">隼 龙 败 北</div>
+      <div id="go-summary" class="title-sub"></div>
+      <div class="start-actions">
+        <button id="btn-retry" class="btn-primary"><span class="ctrl-gp"><span class="xb xb-a">A</span> </span>重返月夜演武场</button>
+        <button class="btn-secondary btn-return-title"><span class="ctrl-gp"><span class="xb xb-y">Y</span> </span>返回标题页面</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Classic script load order: works 100% on file:// double-click AND http://localhost with zero CORS issues -->
+  <script src="./src/engine/math.js"></script>
+  <script src="./src/engine/input.js"></script>
+  <script src="./src/engine/audio.js"></script>
+  <script src="./src/render/textures.js"></script>
+  <script src="./src/render/gl_renderer.js"></script>
+  <script src="./src/render/geometry.js"></script>
+  <script src="./src/render/rig.js"></script>
+  <script src="./src/render/poses.js"></script>
+  <script src="./src/combat/moveset.js"></script>
+  <script src="./src/combat/vfx.js"></script>
+  <script src="./src/combat/essence.js"></script>
+  <script src="./src/combat/projectiles.js"></script>
+  <script src="./src/combat/player.js"></script>
+  <script src="./src/ai/enemy.js"></script>
+  <script src="./src/ai/director.js"></script>
+  <script src="./src/ui/hud.js"></script>
+  <script src="./src/main.js"></script>
+</body>
+</html>
