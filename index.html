@@ -139,6 +139,7 @@
     <button type="button" id="btn-rotate-fullscreen" class="rotate-hint-main">🔄 建议手机横屏游玩 · 点此进入沉浸全屏</button>
     <button type="button" id="btn-rotate-dismiss" class="rotate-hint-close" aria-label="关闭提示">✕</button>
   </div>
+  <div id="fs-toast" class="fs-toast"></div>
 
   <!-- ==================== MOBILE VIRTUAL TOUCH CONTROLS OVERLAY ==================== -->
   <div id="mobile-controls" aria-label="Mobile Touch Controls">
@@ -391,7 +392,10 @@
         📱 手机触屏模式：支持多点触控（左手摇杆 + 滑动屏幕转视角 + 右手 ABXY / 防御 / 风驱 / 忍法独立按键）
       </div>
       <div id="pwa-install-bar" class="pwa-install-bar">
-        <button type="button" id="btn-install-pwa" class="btn-install-pwa hidden">📲 安装到手机桌面 (沉浸全屏 · 断网可玩)</button>
+        <div class="pwa-btn-row">
+          <button type="button" id="btn-title-fullscreen" class="btn-mob-fs-title ctrl-mob">⛶ 全屏横屏模式</button>
+          <button type="button" id="btn-install-pwa" class="btn-install-pwa hidden">📲 安装到手机桌面 (沉浸全屏 · 断网可玩)</button>
+        </div>
         <div id="pwa-status-text" class="pwa-status-text">⚡ 正在准备离线缓存（支持添加到手机桌面全屏横屏游玩）…</div>
       </div>
     </div>

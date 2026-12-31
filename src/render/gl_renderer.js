@@ -946,8 +946,11 @@
 
     resize() {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const w = Math.max(320, Math.floor((this.canvas.clientWidth || window.innerWidth) * dpr));
-      const h = Math.max(240, Math.floor((this.canvas.clientHeight || window.innerHeight) * dpr));
+      const vv = window.visualViewport;
+      const cssW = this.canvas.clientWidth || (vv ? vv.width : window.innerWidth);
+      const cssH = this.canvas.clientHeight || (vv ? vv.height : window.innerHeight);
+      const w = Math.max(320, Math.floor(cssW * dpr));
+      const h = Math.max(240, Math.floor(cssH * dpr));
       if (this.canvas.width !== w || this.canvas.height !== h) {
         this.canvas.width = w;
         this.canvas.height = h;

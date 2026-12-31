@@ -524,42 +524,150 @@
     let showHitboxes = false;
     let slowMo = false;
     let hitstopFrames = 0;
-    // Immersive Fullscreen + Landscape Orientation Lock helper for Mobile Mode!
-    async function enterMobileImmersiveLandscape(toggle = false) {
-      const docEl = document.documentElement;
-      const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
-      if (toggle && isFs) {
-        try {
-          if (document.exitFullscreen) await document.exitFullscreen();
-          else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
-        } catch (_) {}
-        return;
-      }
-      try {
-        if (!isFs) {
-          if (docEl.requestFullscreen) {
-            await docEl.requestFullscreen({ navigationUI: 'hide' });
-          } else if (docEl.webkitRequestFullscreen) {
-            docEl.webkitRequestFullscreen();
-          }
-        }
-      } catch (_) {}
+    // Immersive Fullscreen + Landscape Orientation Lock helper (Android / iPad / iPhone Safari / WeChat aware!)
+    const fsToastEl = document.getElementById('fs-toast');
+    let fsToastTimer = null;
+    function showFsToast(msg, ms = 4200) {
+      if (!fsToastEl) return;
+      fsToastEl.textContent = msg;
+      fsToastEl.classList.add('visible');
+      if (fsToastTimer) clearTimeout(fsToastTimer);
+      fsToastTimer = setTimeout(() => fsToastEl.classList.remove('visible'), ms);
+    }
+
+    const isStandalonePWA =
+      (window.matchMedia && window.matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches) ||
+      window.navigator.standalone === true;
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const isWeChat = /MicroMessenger/i.test(navigator.userAgent);
+
+    function getFullscreenElement() {
+      return document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement || null;
+    }
+
+    function syncFullscreenButtons() {
+      const isFs = !!getFullscreenElement() || isStandalonePWA;
+      const b1 = document.getElementById('btn-mob-fullscreen');
+      const b2 = document.getElementById('btn-title-fullscreen');
+      if (b1) b1.textContent = getFullscreenElement() ? '✕ 退全屏' : '⛶ 全屏';
+      if (b2) b2.textContent = getFullscreenElement() ? '✕ 退出全屏' : (isStandalonePWA ? '✅ 已处于全屏应用模式' : '⛶ 全屏横屏模式');
+      renderer.resize();
+    }
+
+    async function lockLandscapeSafe() {
       try {
         if (screen.orientation && typeof screen.orientation.lock === 'function') {
           await screen.orientation.lock('landscape');
+          return true;
         }
-      } catch (_) {}
+      } catch (_) {
+        try {
+          if (screen.orientation && typeof screen.orientation.lock === 'function') {
+            await screen.orientation.lock('landscape-primary');
+            return true;
+          }
+        } catch (_) {}
+      }
+      return false;
+    }
+
+    async function enterMobileImmersiveLandscape(toggle = false, userClickedFsBtn = false) {
+      const curFs = getFullscreenElement();
+      if (toggle && curFs) {
+        try {
+          if (document.exitFullscreen) await document.exitFullscreen();
+          else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+          else if (document.mozCancelFullScreen) document.mozCancelFullScreen();
+        } catch (_) {}
+        try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (_) {}
+        syncFullscreenButtons();
+        return;
+      }
+
+      if (isStandalonePWA) {
+        await lockLandscapeSafe();
+        window.scrollTo(0, 1);
+        renderer.resize();
+        if (userClickedFsBtn) showFsToast('已处于独立全屏应用模式，横持手机即可沉浸横屏游玩！', 2800);
+        return;
+      }
+
+      const targets = [document.documentElement, document.body];
+      let entered = !!curFs;
+      if (!entered) {
+        for (const el of targets) {
+          if (!el) continue;
+          try {
+            if (typeof el.requestFullscreen === 'function') {
+              try {
+                await el.requestFullscreen({ navigationUI: 'hide' });
+              } catch (_) {
+                await el.requestFullscreen();
+              }
+              entered = !!getFullscreenElement();
+              if (entered) break;
+            } else if (typeof el.webkitRequestFullscreen === 'function') {
+              el.webkitRequestFullscreen();
+              entered = true;
+              break;
+            } else if (typeof el.mozRequestFullScreen === 'function') {
+              el.mozRequestFullScreen();
+              entered = true;
+              break;
+            } else if (typeof el.msRequestFullscreen === 'function') {
+              el.msRequestFullscreen();
+              entered = true;
+              break;
+            }
+          } catch (_) {}
+        }
+      }
+
+      if (entered) {
+        await lockLandscapeSafe();
+        setTimeout(() => renderer.resize(), 120);
+        setTimeout(() => renderer.resize(), 360);
+        syncFullscreenButtons();
+        return;
+      }
+
+      // Native Fullscreen API blocked or unsupported (e.g. iPhone Safari tab or WeChat in-app browser!)
+      window.scrollTo(0, 1);
+      renderer.resize();
+      if (userClickedFsBtn) {
+        if (isWeChat) {
+          showFsToast('微信内置浏览器不支持网页全屏：请点右上角「··· → 在默认浏览器打开」，即可全屏横屏或安装到桌面！', 5200);
+        } else if (isIOS) {
+          showFsToast('iPhone 浏览器禁止网页按钮直接隐藏地址栏：请点 Safari 底部「分享 → 添加到主屏幕」，从桌面 NG2 图标打开即可真全屏（无地址栏）！', 5800);
+        } else {
+          showFsToast('当前浏览器未开放网页全屏：建议用 Chrome / Edge 打开并点击「安装到手机桌面」，即可全屏横屏！', 4800);
+        }
+      }
+    }
+
+    document.addEventListener('fullscreenchange', () => {
+      if (getFullscreenElement() && input.platformMode === 'MOBILE') lockLandscapeSafe();
+      syncFullscreenButtons();
+      setTimeout(() => renderer.resize(), 160);
+    });
+    document.addEventListener('webkitfullscreenchange', () => {
+      if (getFullscreenElement() && input.platformMode === 'MOBILE') lockLandscapeSafe();
+      syncFullscreenButtons();
+      setTimeout(() => renderer.resize(), 160);
+    });
+    window.addEventListener('orientationchange', () => {
+      setTimeout(() => { window.scrollTo(0, 1); renderer.resize(); }, 120);
+      setTimeout(() => renderer.resize(), 380);
+    });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', () => renderer.resize());
     }
 
     // Register Offline PWA Service Worker + Native Install Prompt (Android Chrome/Edge & iOS Safari guidance)
     let deferredInstallPrompt = null;
     const pwaInstallBtn = document.getElementById('btn-install-pwa');
     const pwaStatusEl = document.getElementById('pwa-status-text');
-    const isStandalonePWA =
-      (window.matchMedia && window.matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches) ||
-      window.navigator.standalone === true;
-    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
     const updatePwaStatus = (offlineReady) => {
       if (!pwaStatusEl) return;
@@ -610,17 +718,21 @@
       pwaInstallBtn.classList.add('hidden');
     });
 
-    // Mobile Fullscreen toggle button + Portrait landscape hint buttons
+    // Mobile Fullscreen toggle buttons + Portrait landscape hint buttons
     document.getElementById('btn-mob-fullscreen')?.addEventListener('click', () => {
-      enterMobileImmersiveLandscape(true);
+      enterMobileImmersiveLandscape(true, true);
+    });
+    document.getElementById('btn-title-fullscreen')?.addEventListener('click', () => {
+      enterMobileImmersiveLandscape(true, true);
     });
     const rotateHint = document.getElementById('rotate-hint');
     document.getElementById('btn-rotate-fullscreen')?.addEventListener('click', () => {
-      enterMobileImmersiveLandscape(false);
+      enterMobileImmersiveLandscape(false, true);
     });
     document.getElementById('btn-rotate-dismiss')?.addEventListener('click', () => {
       rotateHint?.classList.add('dismissed');
     });
+    syncFullscreenButtons();
 
     let started = false;
     let gameOverTriggered = false;
