@@ -418,14 +418,25 @@
       this.shakeTime = 0;
       this.shakeDuration = 0.2;
       this.shakeIntensity = 0;
+      this.shakePhase = 0;
+      this.fovKick = 0;
       this._snapYawTarget = null;
     }
 
     addShake(intensity, duration = 0.18) {
-      if (intensity >= this.shakeIntensity || this.shakeTime <= 0) {
-        this.shakeIntensity = intensity;
+      if (this.shakeTime > 0) {
+        this.shakeIntensity = Math.min(1.45, Math.max(this.shakeIntensity, intensity) + Math.min(intensity, this.shakeIntensity) * 0.25);
+        this.shakeDuration = Math.max(this.shakeDuration, duration);
+        this.shakeTime = Math.max(this.shakeTime, duration);
+      } else {
+        this.shakeIntensity = Math.min(1.45, intensity);
         this.shakeDuration = duration;
         this.shakeTime = duration;
+        this.shakePhase = Math.random() * 6.28;
+      }
+      // Subtle visceral impact FOV punch on heavy cleaves, delimbs, OT & explosions!
+      if (intensity >= 0.28) {
+        this.fovKick = Math.min(6.5, Math.max(this.fovKick, intensity * 5.2));
       }
     }
 
@@ -508,7 +519,8 @@
       }
 
       this.dist = damp(this.dist, desiredDist, player.cameraEvent && player.cameraEvent.mode === 'ot' ? 11.0 : 8.5, dt);
-      this.fov = damp(this.fov, desiredFov, 9.0, dt);
+      this.fovKick = damp(this.fovKick, 0, 16.0, dt);
+      this.fov = damp(this.fov, desiredFov + this.fovKick, 10.5, dt);
 
       this.targetPos[0] = damp(this.targetPos[0], focusX, 16.0, dt);
       this.targetPos[1] = damp(this.targetPos[1], focusY, 14.0, dt);
@@ -524,13 +536,22 @@
       ex = clamp(ex, -20.6, 20.6);
       ez = clamp(ez, -20.6, 20.6);
 
-      // Apply impact screen shake
+      // Punchy NG2 Multi-Axis Kinetic Impact Camera Shake (eye + look-target recoil whip!)
       if (this.shakeTime > 0) {
         this.shakeTime = Math.max(0, this.shakeTime - dt);
-        const s = (this.shakeTime / Math.max(0.01, this.shakeDuration)) * this.shakeIntensity;
-        ex += (Math.random() - 0.5) * s * 0.9;
-        ey += (Math.random() - 0.5) * s * 0.9;
-        ez += (Math.random() - 0.5) * s * 0.9;
+        this.shakePhase += dt * 78.0;
+        const env = this.shakeTime / Math.max(0.01, this.shakeDuration);
+        const s = (env * 0.45 + env * env * 0.55) * this.shakeIntensity * 1.48;
+        const oscX = Math.sin(this.shakePhase * 1.13) * 0.65 + (Math.random() - 0.5) * 0.9;
+        const oscY = Math.cos(this.shakePhase * 1.47) * 0.72 + (Math.random() - 0.5) * 0.9;
+        const oscZ = Math.sin(this.shakePhase * 0.89 + 1.4) * 0.55 + (Math.random() - 0.5) * 0.8;
+        ex += oscX * s * 0.72;
+        ey = Math.max(0.45, ey + oscY * s * 0.68);
+        ez += oscZ * s * 0.72;
+        // Also kick look-target slightly so horizon punches viscerally!
+        this.targetPos[0] += oscX * s * 0.28;
+        this.targetPos[1] += oscY * s * 0.26;
+        this.targetPos[2] += oscZ * s * 0.28;
       }
 
       this.eyePos[0] = ex;

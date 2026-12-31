@@ -618,7 +618,7 @@
               sound.playIzunaSlam();
               if (this.thrownOwner) {
                 this.thrownOwner.hitstopRequest = Math.max(this.thrownOwner.hitstopRequest, 4);
-                this.thrownOwner.shakeRequest = { intensity: 0.34, duration: 0.16 };
+                this.thrownOwner.shakeRequest = { intensity: 0.54, duration: 0.22 };
                 this.thrownOwner.queueRumble(0.72, 0.68, 130);
                 this.thrownOwner.showTech('断头摔砸敌硬直!', '保龄球式撞击产生大硬直!', '#7ae8ff');
                 this.thrownOwner.comboCount++;
@@ -640,6 +640,7 @@
             }, this.thrownOwner || player, vfx, sound);
             if (wallRes.delimbed && this.thrownOwner) {
               this.thrownOwner.showTech('断头摔撞墙 · 必断肢!!', 'WALL SPLAT 100% DELIMB · 按 Y 灭却', '#ff3b3b');
+              this.thrownOwner.shakeRequest = { intensity: 0.76, duration: 0.28 };
               this.thrownOwner.queueRumble(1.0, 0.95, 240);
             }
             if (this.alive) this._enter('DOWNED');

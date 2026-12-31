@@ -768,7 +768,7 @@
           this._enterState('GUARD_BREAK');
           sound.playGuardBreak();
           this.showTech('破防 GUARD BREAK!!', '连防 9 次崩防硬直！', '#ff2e38');
-          this.shakeRequest = { intensity: 0.42, duration: 0.24 };
+          this.shakeRequest = { intensity: 0.68, duration: 0.30 };
           this.queueRumble(0.95, 0.85, 260);
           vfx.spawnSparks(sparkPos, 28, [1.0, 0.22, 0.14]);
           if (hit.fromPos) {
@@ -781,6 +781,7 @@
         } else {
           this._enterState('GUARD_STUN');
           sound.playGuardClang(false);
+          this.shakeRequest = { intensity: 0.20 + heatRatio * 0.16, duration: 0.11 };
           this.queueRumble(0.36 + heatRatio * 0.25, 0.78, 72);
           if (this.guardHits >= 7) {
             this.showTech(`刀刃过热 (${this.guardHits}/9)`, '即将破防！请里风脱离或弹反', '#ff4d3d');
@@ -809,7 +810,7 @@
       sound.playPlayerHurt();
       this.queueRumble(hit.isExplosion ? 1.0 : 0.82, hit.isExplosion ? 0.92 : 0.65, hit.isExplosion ? 260 : 165);
       vfx.spawnBloodBurst([this.pos[0], this.pos[1] + 1.1, this.pos[2]], null, hit.lightTag ? 6 : 14, !hit.lightTag);
-      this.shakeRequest = { intensity: hit.isExplosion ? 0.45 : 0.25, duration: 0.18 };
+      this.shakeRequest = { intensity: hit.isExplosion ? 0.78 : 0.42, duration: hit.isExplosion ? 0.32 : 0.20 };
 
       if (this.hp <= 0) {
         this._enterState('DEAD');
@@ -1727,8 +1728,14 @@
           } else {
             this.queueRumble(0.24, 0.50, 52);
           }
-          if (mv.heavy || res.delimbed) {
-            this.shakeRequest = { intensity: res.delimbed ? 0.30 : 0.16, duration: 0.12 };
+          if (res.delimbed) {
+            this.shakeRequest = { intensity: 0.56, duration: 0.22 };
+          } else if (mv.heavy) {
+            this.shakeRequest = { intensity: 0.34, duration: 0.15 };
+          } else if (res.blocked) {
+            this.shakeRequest = { intensity: 0.16, duration: 0.09 };
+          } else {
+            this.shakeRequest = { intensity: 0.15, duration: 0.09 };
           }
           if (res.delimbed) {
             this.showTech('断肢 DELIMB!', '按 Y 发动灭却 (OT) 处决', '#ff3b3b');
@@ -1776,6 +1783,7 @@
               this.comboTimer = 3.2;
               this.karma += res.decapitated ? 900 : 250;
               this.hitstopRequest = Math.max(this.hitstopRequest, res.decapitated ? 7 : 4);
+              this.shakeRequest = { intensity: res.decapitated ? 0.68 : 0.34, duration: res.decapitated ? 0.26 : 0.14 };
               this.queueRumble(res.decapitated ? 0.95 : 0.58, res.decapitated ? 0.95 : 0.78, res.decapitated ? 180 : 95);
               if (res.decapitated) {
                 this.showTech('飞燕斩首!!', 'HEADSHOT INSTANT KILL', '#ff3344');
@@ -1840,7 +1848,7 @@
           vfx.spawnRing(this.pos[0], 0.12, this.pos[2], 0.3, 3.2, TRAIL_HEAVY, 0.28);
           vfx.spawnSlashArc([this.pos[0], 0.9, this.pos[2]], this.yaw, 1.48, 2.35, 175, TRAIL_HEAVY, 0.20, 0.72, -85);
           vfx.spawnDust(this.pos, 14, 1.8);
-          this.shakeRequest = { intensity: 0.28, duration: 0.16 };
+          this.shakeRequest = { intensity: 0.48, duration: 0.22 };
 
           for (let i = 0; i < enemies.length; i++) {
             const e = enemies[i];
@@ -1906,6 +1914,7 @@
         this.vel[1] = 6.2;
         this.vel[2] = -fz * 4.5;
         sound.playSlash(true, 1.1);
+        this.shakeRequest = { intensity: 0.34, duration: 0.15 };
         this.queueRumble(0.55, 0.72, 110);
         this.comboCount++;
         this.comboTimer = 3.2;
@@ -1951,7 +1960,7 @@
         vfx.spawnRing(this.pos[0], 0.14, this.pos[2], 0.5, 6.2, TRAIL_GOLD, 0.42);
         vfx.spawnRing(this.pos[0], 0.18, this.pos[2], 0.4, 4.2, [1.0, 0.3, 0.15], 0.34);
         vfx.spawnDust(this.pos, 24, 3.2);
-        this.shakeRequest = { intensity: 0.72, duration: 0.35 };
+        this.shakeRequest = { intensity: 1.05, duration: 0.42 };
         this.hitstopRequest = 8;
 
         if (t && t.alive) {
@@ -2055,7 +2064,7 @@
         this.comboTimer = 3.8;
         this.karma += 1200;
         this.hitstopRequest = 9;
-        this.shakeRequest = { intensity: 0.50, duration: 0.28 };
+        this.shakeRequest = { intensity: 0.82, duration: 0.34 };
       };
 
       // ==================== CHOREOGRAPHY 1: 龙牙穿心断首 (66f) ====================

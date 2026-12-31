@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>忍者龙剑传 2 — 真·龙剑与黑蜘蛛 AI 战斗复刻原型</title>
   <link rel="manifest" href="./manifest.webmanifest" />
-  <meta name="theme-color" content="#060812" />
+  <meta name="theme-color" content="#070305" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -26,7 +26,7 @@
         <div class="weapon-badge">真·龙剑 Lv.4 · TRUE DRAGON SWORD</div>
         <div id="guard-lock-tag" class="guard-lock-tag">按防控魂中</div>
       </div>
-      <div class="hp-frame" title="忍龙2红白血条：蓝条为当前血量，白条为战后可恢复血量，红斜纹为永久上限损失">
+      <div class="hp-frame" title="忍龙2红白血条：猩红条为当前血量，白条为战后可恢复血量，暗红斜纹为永久上限损失">
         <div id="hp-white" class="hp-white-recov"></div>
         <div id="hp-current" class="hp-current"></div>
         <div id="hp-red-cap" class="hp-red-cap"></div>
@@ -288,7 +288,7 @@
         <button class="sb-btn active" data-toggle="bgm">背景音乐: 开</button>
       </div>
       <div class="sb-row" style="margin-top:6px;align-items:center;">
-        <span style="font-size:11px;color:#b2c4e0;">音乐音量</span>
+        <span style="font-size:11px;color:#c8a4aa;">音乐音量</span>
         <input id="sb-bgm-vol" type="range" min="0" max="100" value="48" style="flex:1;accent-color:#e03238;" />
         <span id="sb-bgm-vol-val" style="font-size:11px;color:#ffd87a;min-width:34px;text-align:right;">48%</span>
       </div>
@@ -307,7 +307,7 @@
         <button id="sb-import-sfx-files" class="sb-btn">📂 导入其他音效文件</button>
         <button id="sb-import-sfx-folder" class="sb-btn">📁 导入整个音效目录</button>
       </div>
-      <div id="sfx-import-status" style="font-size:11px;color:#93b0d4;margin-top:6px;line-height:1.45;">
+      <div id="sfx-import-status" style="font-size:11px;color:#b99299;margin-top:6px;line-height:1.45;">
         当前：干净写实冷兵器拟音 + 提取视频原声背景音乐（无糊音干扰）。可点上方按钮导入干净分离的隼龙单条语音或音效包。
       </div>
       <div class="gp-nav-hint">
@@ -469,9 +469,9 @@
           <tr>
             <td><strong>饭纲落 (Izuna Drop)</strong></td>
             <td>
-              <span class="ctrl-gp"><span class="xb xb-x">X</span> <span class="xb xb-y">Y</span> <span class="xb xb-x">X</span> <span class="xb xb-x">X</span> <span class="xb xb-x">X</span> <span class="xb xb-y">Y</span><br><small style="color:#9eb5d8">或 <span class="xb xb-t">前LS</span>+<span class="xb xb-y">Y</span> 挑空接 <span class="xb xb-x">X</span><span class="xb xb-x">X</span><span class="xb xb-x">X</span><span class="xb xb-y">Y</span></small></span>
-              <span class="ctrl-kb"><span class="kb">左</span> <span class="kb">右</span> <span class="kb">左</span> <span class="kb">左</span> <span class="kb">左</span> <span class="kb">右</span><br><small style="color:#9eb5d8">或 <span class="kb">W</span>+<span class="kb">右</span> 挑空接 <span class="kb">左</span><span class="kb">左</span><span class="kb">左</span><span class="kb">右</span></small></span>
-              <span class="ctrl-mob"><span class="xb xb-x">X</span> <span class="xb xb-y">Y</span> <span class="xb xb-x">X</span> <span class="xb xb-x">X</span> <span class="xb xb-x">X</span> <span class="xb xb-y">Y</span><br><small style="color:#9eb5d8">或 <span class="mob-chip">推摇杆</span>+<span class="xb xb-y">Y</span> 挑空接 <span class="xb xb-x">X</span><span class="xb xb-x">X</span><span class="xb xb-x">X</span><span class="xb xb-y">Y</span></small></span>
+              <span class="ctrl-gp"><span class="xb xb-x">X</span> <span class="xb xb-y">Y</span> <span class="xb xb-x">X</span> <span class="xb xb-x">X</span> <span class="xb xb-x">X</span> <span class="xb xb-y">Y</span><br><small style="color:#c29da4">或 <span class="xb xb-t">前LS</span>+<span class="xb xb-y">Y</span> 挑空接 <span class="xb xb-x">X</span><span class="xb xb-x">X</span><span class="xb xb-x">X</span><span class="xb xb-y">Y</span></small></span>
+              <span class="ctrl-kb"><span class="kb">左</span> <span class="kb">右</span> <span class="kb">左</span> <span class="kb">左</span> <span class="kb">左</span> <span class="kb">右</span><br><small style="color:#c29da4">或 <span class="kb">W</span>+<span class="kb">右</span> 挑空接 <span class="kb">左</span><span class="kb">左</span><span class="kb">左</span><span class="kb">右</span></small></span>
+              <span class="ctrl-mob"><span class="xb xb-x">X</span> <span class="xb xb-y">Y</span> <span class="xb xb-x">X</span> <span class="xb xb-x">X</span> <span class="xb xb-x">X</span> <span class="xb xb-y">Y</span><br><small style="color:#c29da4">或 <span class="mob-chip">推摇杆</span>+<span class="xb xb-y">Y</span> 挑空接 <span class="xb xb-x">X</span><span class="xb xb-x">X</span><span class="xb xb-x">X</span><span class="xb xb-y">Y</span></small></span>
             </td>
             <td class="delimb-high">100% 斩首/重创</td>
             <td><strong>全程无敌！</strong>浮空敌人落地前锁血不会死，可稳稳接完饭纲落砸地清场</td>
